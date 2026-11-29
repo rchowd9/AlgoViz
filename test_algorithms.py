@@ -107,6 +107,25 @@ class AdditionalAlgorithmTests(unittest.TestCase):
         }
         self.assertEqual(dict(dijikstra(graph, "A")), {"A": 0, "C": 1, "B": 2, "D": 3})
 
+    def test_bellman_ford_returns_distances_and_records_relaxations(self):
+        trace = []
+
+        distances = bellmanFord(
+            5,
+            [(0, 1, 4), (0, 2, 5), (1, 2, -2), (2, 3, 3), (3, 1, 1), (3, 4, 2)],
+            0,
+            trace=trace,
+        )
+
+        self.assertEqual(distances, [0, 2, 2, 5, 7])
+        self.assertTrue(trace)
+        self.assertTrue(any(step["updated"] for step in trace))
+        self.assertIn("predecessors", trace[-1])
+
+    def test_bellman_ford_detects_negative_weight_cycle(self):
+        with self.assertRaisesRegex(ValueError, "Negative weight cycle"):
+            bellmanFord(3, [(0, 1, 1), (1, 2, -2), (2, 1, 1)], 0)
+
     def test_nearest_neighbor_classifiers(self):
         data = [([0, 0], "near"), ([2, 2], "near"), ([9, 9], "far")]
         self.assertEqual(kNearestNeighbors(data, [1, 1], 2), "near")
