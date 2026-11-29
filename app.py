@@ -616,6 +616,15 @@ with more_algorithms_tab:
                             for step in cutoff_steps
                         )
                     )
+            st.subheader("Game tree")
+            st.graphviz_chart(
+                minimax_tree_source(
+                    leaf_scores,
+                    minimax_trace=st.session_state["minimax_trace"],
+                    alpha_beta_trace=alpha_trace,
+                ),
+                width="stretch",
+            )
             trace = st.session_state["minimax_trace"]
             step_number = st.slider(
                 "Minimax step",

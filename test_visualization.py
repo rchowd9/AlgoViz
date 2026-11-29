@@ -7,6 +7,7 @@ from visualization import (
     decision_tree_gini_details,
     decision_tree_source,
     kmeans_trace,
+    minimax_tree_source,
     parse_graph,
     search_array,
     search_graph,
