@@ -505,8 +505,9 @@ with optimization_tab:
 
 with more_algorithms_tab:
     st.subheader("Explore additional algorithms")
-    dijkstra_tab, annealing_tab, game_search_tab, knn_tab, decision_tree_tab, kmeans_tab, genetic_tab, beam_tab = st.tabs(
+    bellman_tab, dijkstra_tab, annealing_tab, game_search_tab, knn_tab, decision_tree_tab, kmeans_tab, genetic_tab, beam_tab = st.tabs(
         [
+            "Bellman-Ford",
             "Dijkstra",
             "Simulated annealing",
             "Minimax",
@@ -517,6 +518,148 @@ with more_algorithms_tab:
             "Local beam search",
         ]
     )
+
+    with bellman_tab:
+        st.write("Find shortest paths from a source, including graphs with negative edge weights.")
+        with st.form("bellman-ford-controls"):
+            bellman_nodes_text = st.text_input(
+                "Node names",
+                value="A,B,C,D,E",
+                help="Enter comma-separated node names.",
+            )
+            bellman_edges_text = st.text_area(
+                "Edges (source, destination, weight)",
+                value="A,B,4\nA,C,5\nB,C,-2\nC,D,3\nD,B,1\nD,E,2",
+                height=180,
+                help="Use one directed edge per line. Negative weights are supported.",
+            )
+            node_names = [name.strip() for name in bellman_nodes_text.split(",") if name.strip()]
+            if node_names:
+                bellman_source = st.selectbox("Source node", node_names, key="bellman_source")
+            else:
+                bellman_source = None
+            bellman_submitted = st.form_submit_button("Run Bellman-Ford", type="primary")
+
+        if bellman_submitted:
+            try:
+                if not bellman_nodes_text.strip():
+                    raise ValueError("Enter at least one node.")
+                if len(set(node_names)) != len(node_names):
+                    raise ValueError("Node names must be unique.")
+
+                bellman_edges = []
+                for line_number, line in enumerate(bellman_edges_text.splitlines(), start=1):
+                    if not line.strip():
+                        continue
+                    fields = [field.strip() for field in line.split(",")]
+                    if len(fields) != 3:
+                        raise ValueError(f"Edge row {line_number} must contain source, destination, and weight.")
+                    u, v, weight_text = fields
+                    if u not in node_names or v not in node_names:
+                        raise ValueError(f"Edge row {line_number} contains an undefined node.")
+                    try:
+                        weight = float(weight_text)
+                    except ValueError as error:
+                        raise ValueError(f"Edge row {line_number} must have a numeric weight.") from error
+                    bellman_edges.append((node_names.index(u), node_names.index(v), weight))
+
+                bellman_trace = []
+                bellman_distances = bellmanFord(
+                    len(node_names),
+                    bellman_edges,
+                    node_names.index(bellman_source),
+                    trace=bellman_trace,
+                )
+                bellman_result = {
+                    "nodes": node_names,
+                    "edges": [
+                        (node_names[u], node_names[v], weight)
+                        for u, v, weight in bellman_edges
+                    ],
+                    "source": bellman_source,
+                    "distances": bellman_distances,
+                    "trace": bellman_trace,
+                }
+                st.session_state["bellman_ford_result"] = bellman_result
+            except ValueError as error:
+                st.error(f"Could not run Bellman-Ford: {error}")
+
+        bellman_result = st.session_state.get("bellman_ford_result")
+        if bellman_result:
+            trace = bellman_result["trace"]
+            target = st.selectbox(
+                "Destination to trace",
+                bellman_result["nodes"],
+                index=len(bellman_result["nodes"]) - 1,
+                key="bellman_target",
+            )
+            step_index = st.slider(
+                "Relaxation step",
+                0,
+                len(trace) - 1,
+                len(trace) - 1,
+                key="bellman_step",
+            )
+            step = trace[step_index]
+            u = bellman_result["nodes"][step["source"]]
+            v = bellman_result["nodes"][step["destination"]]
+            first, second, third = st.columns(3)
+            first.metric("Iteration", step["iteration"])
+            second.metric("Edge", f"{u} → {v}")
+            third.metric("Weight", step["weight"])
+
+            st.graphviz_chart(
+                bellman_ford_graphviz_source(
+                    bellman_result["nodes"],
+                    bellman_result["edges"],
+                    bellman_result["source"],
+                    target,
+                    step,
+                ),
+                width="stretch",
+            )
+
+            action = "Updated" if step["updated"] else "Not updated"
+            candidate = "∞" if step["candidate"] == float("inf") else step["candidate"]
+            st.caption(
+                f"Step {step_index + 1} of {len(trace)} — {u} → {v}: "
+                f"candidate {candidate}, destination distance {step['distance_after']}. {action}."
+            )
+
+            st.write("**Shortest distances**")
+            st.dataframe(
+                [
+                    {
+                        "Node": node,
+                        "Distance": (
+                            "∞"
+                            if bellman_result["distances"][index] == float("inf")
+                            else bellman_result["distances"][index]
+                        ),
+                    }
+                    for index, node in enumerate(bellman_result["nodes"])
+                ],
+                hide_index=True,
+                use_container_width=True,
+            )
+
+            final_predecessors = step["predecessors"] if step_index == len(trace) - 1 else trace[-1]["predecessors"]
+            path = []
+            current = bellman_result["nodes"].index(target)
+            visited = set()
+            while current is not None and current not in visited:
+                visited.add(current)
+                path.append(bellman_result["nodes"][current])
+                current = final_predecessors[current]
+            path.reverse()
+            if path and path[0] == bellman_result["source"]:
+                st.write("**Shortest path:**", " → ".join(path))
+            elif target == bellman_result["source"]:
+                st.write("**Shortest path:**", bellman_result["source"])
+            else:
+                st.write("**Shortest path:**", "No path found")
+        else:
+            st.info("Enter directed edges and run Bellman-Ford to visualize relaxations.")
 
     with dijkstra_tab:
         st.write("Find the shortest distance from a start node using the weighted graph above.")

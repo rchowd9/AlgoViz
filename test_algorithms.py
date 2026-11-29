@@ -7,6 +7,7 @@ from algorithms import (
     alphaBetaPruning,
     affinity_propagation,
     agglomerative_clustering,
+    bellmanFord,
     dijikstra,
     euclideanAlgorithm,
     geneticAlgorithm,
