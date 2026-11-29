@@ -27,6 +27,68 @@ ARRAY_SEARCH_ALGORITHMS = (
 )
 
 
+def minimax_tree_source(scores, minimax_trace=None, alpha_beta_trace=None):
+    if len(scores) != 8:
+        raise ValueError("The minimax tree requires exactly eight terminal scores.")
+
+    minimax_values = {}
+    for step in minimax_trace or []:
+        minimax_values[step["node_path"]] = step["score"]
+
+    pruned_paths = set()
+    for step in alpha_beta_trace or []:
+        if step["event"] not in {"Alpha cut-off", "Beta cut-off"}:
+            continue
+        parent_path = step["node_path"]
+        for offset in range(step.get("pruned", 0)):
+            pruned_paths.add(parent_path + (1 + offset,))
+
+    lines = [
+        "digraph Minimax {",
+        '  graph [rankdir=TB, bgcolor="transparent"];',
+        '  node [shape=box, style="filled, rounded", fontname="Helvetica"];',
+    ]
+
+    def quote(value):
+        return json.dumps(str(value))
+
+    def visit(path, depth, label):
+        node_id = "n" if not path else "n" + "_".join(str(index) for index in path)
+        if depth == 3:
+            leaf_index = sum(index << (2 - position) for position, index in enumerate(path))
+            score = scores[leaf_index]
+            fill = "#fbe7b2"
+            text = f"{label}\\n{score}"
+        else:
+            score = minimax_values.get(path)
+            fill = "#e8eef7" if depth == 0 or depth == 2 else "#f7dada"
+            player = "Max" if depth in (0, 2) else "Min"
+            text = f"{label}\\n{player}" + (f": {score}" if score is not None else "")
+
+        if path in pruned_paths:
+            fill = "#e4e5e7"
+            text += "\\nPRUNED"
+        lines.append(f"  {node_id} [label={quote(text)}, fillcolor={quote(fill)}];")
+
+        if depth < 3:
+            visit(path + (0,), depth + 1, "Left")
+            visit(path + (1,), depth + 1, "Right")
+
+    visit((), 0, "Root")
+
+    for parent_path in [(), (0,), (1,), (0, 0), (0, 1), (1, 0), (1, 1)]:
+        parent_id = "n" if not parent_path else "n" + "_".join(str(index) for index in parent_path)
+        if len(parent_path) < 3:
+            for child_index in (0, 1):
+                child_path = parent_path + (child_index,)
+                child_id = "n" + "_".join(str(index) for index in child_path)
+                side = "Left" if child_index == 0 else "Right"
+                lines.append(f"  {parent_id} -> {child_id} [label={quote(side)}];")
+
+    lines.append("}")
+    return "\n".join(lines)
+
+
 def decision_tree_source(classifier, feature_names):
     if classifier.tree is None:
         raise ValueError("The decision tree must be fitted before it can be visualized.")

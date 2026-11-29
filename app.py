@@ -24,6 +24,7 @@ from visualization import (
     decision_tree_source,
     hill_climb_trace,
     kmeans_trace,
+    minimax_tree_source,
     parse_graph,
     search_array,
     search_graph,
