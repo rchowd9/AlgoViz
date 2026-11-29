@@ -6,6 +6,7 @@ import streamlit as st
 
 from algorithms import (
     alphaBetaPruning,
+    bellmanFord,
     binaryGCDAlgorithm,
     dijikstra,
     euclideanAlgorithm,

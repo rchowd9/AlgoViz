@@ -1900,19 +1900,87 @@ class MeanShift:
                 break
         return centroids
 
-def bellmanFord(vertices, edges, source):
+def bellmanFord(vertices, edges, source, trace=None):
+    if isinstance(vertices, bool) or not isinstance(vertices, int) or vertices < 1:
+        raise ValueError("Vertices must be a positive integer.")
+    if isinstance(source, bool) or not isinstance(source, int) or not 0 <= source < vertices:
+        raise ValueError("Source must be a valid vertex index.")
+
     dist = [float('inf')] * vertices
+    predecessor = [None] * vertices
     dist[source] = 0
 
-    # Relax all edges V - 1 times
-    for _ in range(vertices - 1):
-        for u, v, w in edges:
+    normalized_edges = []
+    for edge in edges:
+        if not isinstance(edge, (list, tuple)) or len(edge) != 3:
+            raise ValueError("Each edge must contain source, destination, and weight.")
+        u, v, w = edge
+        if (
+            isinstance(u, bool)
+            or isinstance(v, bool)
+            or not isinstance(u, int)
+            or not isinstance(v, int)
+            or not 0 <= u < vertices
+            or not 0 <= v < vertices
+        ):
+            raise ValueError("Edge endpoints must be valid vertex indices.")
+        if (
+            isinstance(w, bool)
+            or not isinstance(w, (int, float))
+            or not math.isfinite(w)
+        ):
+            raise ValueError("Edge weights must be finite numbers.")
+        normalized_edges.append((u, v, w))
+
+    def record(step, iteration, u, v, w, changed):
+        if trace is not None:
+            trace.append({
+                "step": step,
+                "iteration": iteration,
+                "source": u,
+                "destination": v,
+                "weight": w,
+                "distance_before": dist[u],
+                "candidate": dist[u] + w if dist[u] != float('inf') else float('inf'),
+                "distance_after": dist[v],
+                "updated": changed,
+                "distances": list(dist),
+                "predecessors": list(predecessor),
+            })
+
+    step = 0
+    for iteration in range(1, vertices):
+        changed = False
+        for u, v, w in normalized_edges:
+            old_distance = dist[v]
+            updated = False
             if dist[u] != float('inf') and dist[u] + w < dist[v]:
                 dist[v] = dist[u] + w
+                predecessor[v] = u
+                changed = True
+                updated = True
+            record(step, iteration, u, v, w, updated)
+            step += 1
+        if not changed:
+            break
 
-    # Check for negative-weight cycles
-    for u, v, w in edges:
+    for u, v, w in normalized_edges:
         if dist[u] != float('inf') and dist[u] + w < dist[v]:
+            if trace is not None:
+                trace.append({
+                    "step": step,
+                    "iteration": vertices,
+                    "source": u,
+                    "destination": v,
+                    "weight": w,
+                    "distance_before": dist[u],
+                    "candidate": dist[u] + w,
+                    "distance_after": dist[v],
+                    "updated": False,
+                    "negative_cycle": True,
+                    "distances": list(dist),
+                    "predecessors": list(predecessor),
+                })
             raise ValueError("Negative weight cycle detected")
 
     return dist
