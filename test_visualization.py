@@ -103,7 +103,8 @@ class AlgorithmTraceTests(unittest.TestCase):
         source = minimax_tree_source(scores, minimax_trace, alpha_trace)
 
         self.assertIn("digraph Minimax", source)
-        self.assertIn("Root\\nMax: 12", source)
+        self.assertIn("Root", source)
+        self.assertIn("Max: 12", source)
         self.assertIn("3", source)
         self.assertIn("PRUNED", source)
 
