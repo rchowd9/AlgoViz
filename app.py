@@ -109,6 +109,69 @@ def graphviz_source(graph, start, goal, order, path):
     return "\n".join(lines)
 
 
+def bellman_ford_graphviz_source(node_names, edges, source, target, trace_step=None):
+    active_edge = None
+    distances = {node: None for node in node_names}
+    predecessors = {node: None for node in node_names}
+    if trace_step is not None:
+        for index, node in enumerate(node_names):
+            distance = trace_step["distances"][index]
+            if distance != float("inf"):
+                distances[node] = distance
+            predecessor = trace_step["predecessors"][index]
+            if predecessor is not None:
+                predecessors[node] = node_names[predecessor]
+        active_edge = (
+            node_names[trace_step["source"]],
+            node_names[trace_step["destination"]],
+        )
+
+    path_nodes = set()
+    if target in node_names and predecessors[target] is not None:
+        current = target
+        visited = set()
+        while current is not None and current not in visited:
+            path_nodes.add(current)
+            visited.add(current)
+            current = predecessors[current]
+        path_nodes.add(source)
+
+    lines = [
+        "digraph BellmanFord {",
+        '  graph [rankdir=LR, bgcolor="transparent"];',
+        '  node [shape=circle, style="filled", fontname="Helvetica"];',
+        '  edge [fontname="Helvetica", color="#a0aec0"];',
+    ]
+    for node in node_names:
+        fill = "#e2e8f0"
+        if node == source:
+            fill = "#68d391"
+        if node == target:
+            fill = "#fc8181"
+        if node in path_nodes:
+            fill = "#f6ad55"
+        distance_label = "∞" if distances[node] is None else str(distances[node])
+        lines.append(
+            f"  {json.dumps(node)} "
+            f"[label={json.dumps(node + '\\n' + distance_label)}, fillcolor=\"{fill}\"];"
+        )
+    for u, v, weight in edges:
+        color = "#a0aec0"
+        penwidth = "1"
+        if (u, v) == active_edge:
+            color = "#38a169"
+            penwidth = "3"
+        if u in path_nodes and predecessors.get(v) == u:
+            color = "#dd6b20"
+            penwidth = "3"
+        lines.append(
+            f"  {json.dumps(u)} -> {json.dumps(v)} "
+            f"[label={json.dumps(str(weight))}, color=\"{color}\", penwidth=\"{penwidth}\"];"
+        )
+    lines.append("}")
+    return "\n".join(lines)
+
+
 st.set_page_config(page_title="Algorithm Explorer", page_icon="🔎", layout="wide")
 st.title("Algorithm Explorer")
 st.caption("Explore graph search, sorting, local optimization, and a TensorFlow neural network.")
