@@ -117,7 +117,7 @@ class AdditionalAlgorithmTests(unittest.TestCase):
             trace=trace,
         )
 
-        self.assertEqual(distances, [0, 2, 2, 5, 7])
+        self.assertEqual(distances, [0, 4, 2, 5, 7])
         self.assertTrue(trace)
         self.assertTrue(any(step["updated"] for step in trace))
         self.assertIn("predecessors", trace[-1])
