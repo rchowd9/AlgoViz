@@ -90,6 +90,23 @@ class GraphSearchTests(unittest.TestCase):
 
 
 class AlgorithmTraceTests(unittest.TestCase):
+    def test_minimax_tree_source_renders_scores_and_pruned_leaf(self):
+        scores = [3, 5, 2, 9, 12, 5, 23, 7]
+        minimax_trace = [
+            {"node_path": (), "depth": 0, "player": "Max", "event": "Select maximum", "score": 12},
+            {"node_path": (1, 1), "depth": 2, "player": "Max", "event": "Select maximum", "score": 23},
+        ]
+        alpha_trace = [
+            {"node_path": (1, 1), "depth": 2, "player": "Max", "event": "Beta cut-off", "score": 23, "pruned": 1},
+        ]
+
+        source = minimax_tree_source(scores, minimax_trace, alpha_trace)
+
+        self.assertIn("digraph Minimax", source)
+        self.assertIn("Root\\nMax: 12", source)
+        self.assertIn("3", source)
+        self.assertIn("PRUNED", source)
+
     def test_decision_tree_classifier_can_be_rendered_as_graphviz(self):
         classifier = trainDecisionTreeClassifier(
             [[1, 1], [2, 1], [4, 4], [5, 4]],
