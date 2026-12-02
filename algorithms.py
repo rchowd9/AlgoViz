@@ -2215,3 +2215,33 @@ def artificialNeuralNetwork(
 
     model.train(X, y, epochs)
     return model
+
+import numpy as np
+
+class MultiLayerNeuralNetwork:
+    def __init__(
+        self,
+        layer_sizes,
+        learning_rate=0.01
+    ):
+        """
+        layer_sizes example:
+        [2, 8, 8, 1]
+
+        Input Layer: 2 neurons
+        Hidden Layer 1: 8 neurons
+        Hidden Layer 2: 8 neurons
+        Output Layer: 1 neuron
+        """
+
+        self.learning_rate = learning_rate
+        self.weights = []
+        self.biases = []
+
+        for i in range(len(layer_sizes) - 1):
+            self.weights.append(
+                np.random.randn(
+                    layer_sizes[i],
+                    layer_sizes[i + 1]
+                ) * np.sqrt(2 / layer_sizes[i])
+         
