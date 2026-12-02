@@ -2196,5 +2196,22 @@ class NeuralNetwork:
     def predict(self, X):
         return self.forward(X)
 
-def artificialNeuralNetwork 
+def artificialNeuralNetwork(
+    X,
+    y,
+    hidden_size=8,
+    learning_rate=0.01,
+    epochs=1000
+):
+    input_size = X.shape[1]
+    output_size = y.shape[1]
 
+    model = NeuralNetwork(
+        input_size=input_size,
+        hidden_size=hidden_size,
+        output_size=output_size,
+        learning_rate=learning_rate,
+    )
+
+    model.train(X, y, epochs)
+    return model
