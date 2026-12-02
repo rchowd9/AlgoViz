@@ -2140,3 +2140,8 @@ def bTree(min_degree=2):
             return self.search(self.root, key)
 
     return BTree(min_degree)
+
+def neuralNetwork
+
+def artificialNeuralNetwork 
+
