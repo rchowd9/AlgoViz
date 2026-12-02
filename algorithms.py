@@ -2244,4 +2244,6 @@ class MultiLayerNeuralNetwork:
                     layer_sizes[i],
                     layer_sizes[i + 1]
                 ) * np.sqrt(2 / layer_sizes[i])
+            )
+            self.biases.append(np.zeros(layer_sizes[i + 1]))
          
