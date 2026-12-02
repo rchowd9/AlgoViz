@@ -2141,7 +2141,60 @@ def bTree(min_degree=2):
 
     return BTree(min_degree)
 
-def neuralNetwork
+import numpy as np
+
+class NeuralNetwork:
+    def __init__(self, input_size, hidden_size, output_size, learning_rate=0.01):
+        self.learning_rate = learning_rate
+
+        # Initialize weights and biases
+        self.W1 = np.random.randn(input_size, hidden_size) * 0.1
+        self.b1 = np.zeros((1, hidden_size))
+
+        self.W2 = np.random.randn(hidden_size, output_size) * 0.1
+        self.b2 = np.zeros((1, output_size))
+
+    def sigmoid(self, x):
+        return 1 / (1 + np.exp(-x))
+
+    def sigmoid_derivative(self, x):
+        return x * (1 - x)
+
+    def forward(self, X):
+        self.z1 = np.dot(X, self.W1) + self.b1
+        self.a1 = self.sigmoid(self.z1)
+
+        self.z2 = np.dot(self.a1, self.W2) + self.b2
+        self.output = self.sigmoid(self.z2)
+
+        return self.output
+
+    def backward(self, X, y):
+        m = len(X)
+
+        output_error = self.output - y
+        output_delta = output_error * self.sigmoid_derivative(self.output)
+
+        hidden_error = np.dot(output_delta, self.W2.T)
+        hidden_delta = hidden_error * self.sigmoid_derivative(self.a1)
+
+        self.W2 -= self.learning_rate * np.dot(self.a1.T, output_delta) / m
+        self.b2 -= self.learning_rate * np.sum(output_delta, axis=0, keepdims=True) / m
+
+        self.W1 -= self.learning_rate * np.dot(X.T, hidden_delta) / m
+        self.b1 -= self.learning_rate * np.sum(hidden_delta, axis=0, keepdims=True) / m
+
+    def train(self, X, y, epochs=1000):
+        for epoch in range(epochs):
+            self.forward(X)
+            self.backward(X, y)
+
+            if epoch % 100 == 0:
+                loss = np.mean((y - self.output) ** 2)
+                print(f"Epoch {epoch}: Loss = {loss:.6f}")
+
+    def predict(self, X):
+        return self.forward(X)
 
 def artificialNeuralNetwork 
 
