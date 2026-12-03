@@ -1253,7 +1253,10 @@ with tensorflow_tab:
             inputs=model.inputs,
             outputs=[layer.output for layer in dense_layers],
         )
-        network_activations = activation_model.predict([[0.0]], verbose=0)
+        network_activations = activation_model.predict(
+            tf.constant([[0.0]], dtype=x.dtype),
+            verbose=0,
+        )
         st.session_state["tensorflow_result"] = {
             "target": y.numpy().tolist(),
             "prediction": prediction,
