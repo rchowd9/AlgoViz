@@ -2,6 +2,7 @@ import heapq
 import json
 import math
 import numbers
+import numbers
 from itertools import count
 
 from searching import binarySearch, fibonacciSearch, linearSearch, ternarySearch
@@ -25,6 +26,108 @@ ARRAY_SEARCH_ALGORITHMS = (
     "Ternary search",
     "Fibonacci search",
 )
+
+
+def neural_network_source(layer_sizes, weights=None, activations=None):
+    try:
+        layer_sizes = list(layer_sizes)
+    except TypeError as error:
+        raise ValueError("Layer sizes must be a sequence of positive integers.") from error
+    if len(layer_sizes) < 2 or any(
+        not isinstance(size, numbers.Integral) or isinstance(size, bool) or size <= 0
+        for size in layer_sizes
+    ):
+        raise ValueError("A network must have at least two layers with positive integer sizes.")
+
+    validated_weights = None
+    if weights is not None:
+        if not isinstance(weights, (list, tuple)) or len(weights) != len(layer_sizes) - 1:
+            raise ValueError("Weights must contain one matrix for each pair of adjacent layers.")
+        validated_weights = []
+        for index, matrix in enumerate(weights):
+            if not isinstance(matrix, (list, tuple)) or len(matrix) != layer_sizes[index]:
+                raise ValueError(f"Weight matrix {index + 1} has an invalid number of rows.")
+            validated_matrix = []
+            for row in matrix:
+                if not isinstance(row, (list, tuple)) or len(row) != layer_sizes[index + 1]:
+                    raise ValueError(f"Weight matrix {index + 1} has an invalid number of columns.")
+                if any(
+                    not isinstance(value, numbers.Real) or not math.isfinite(value)
+                    for value in row
+                ):
+                    raise ValueError("Weights must be finite numeric values.")
+                validated_matrix.append([float(value) for value in row])
+            validated_weights.append(validated_matrix)
+
+    validated_activations = None
+    if activations is not None:
+        if not isinstance(activations, (list, tuple)) or len(activations) != len(layer_sizes):
+            raise ValueError("Activations must contain one vector for each layer.")
+        validated_activations = []
+        for index, layer_activations in enumerate(activations):
+            if (
+                not isinstance(layer_activations, (list, tuple))
+                or len(layer_activations) != layer_sizes[index]
+            ):
+                raise ValueError(f"Activation vector {index + 1} has an invalid size.")
+            if any(
+                not isinstance(value, numbers.Real) or not math.isfinite(value)
+                for value in layer_activations
+            ):
+                raise ValueError("Activations must be finite numeric values.")
+            validated_activations.append([float(value) for value in layer_activations])
+
+    max_weight = max(
+        (abs(value) for matrix in validated_weights or [] for row in matrix for value in row),
+        default=0.0,
+    )
+    layer_names = ["Input"] + [
+        f"Hidden {index}" for index in range(1, len(layer_sizes) - 1)
+    ] + ["Output"]
+    lines = [
+        "digraph NeuralNetwork {",
+        '  graph [rankdir=LR, bgcolor="transparent", nodesep="0.25", ranksep="0.8"];',
+        '  node [shape=circle, style="filled", fillcolor="#e8eef7", color="#718096", '
+        'fontname="Helvetica", fontsize=9, fixedsize=true, width=0.55];',
+        '  edge [arrowsize=0.5];',
+    ]
+
+    def quote(value):
+        return json.dumps(str(value))
+
+    for layer_index, layer_size in enumerate(layer_sizes):
+        neuron_word = "neuron" if layer_size == 1 else "neurons"
+        lines.extend(
+            [
+                f"  subgraph cluster_layer_{layer_index} {{",
+                f"    label={quote(f'{layer_names[layer_index]} ({layer_size} {neuron_word})')};",
+                '    style="rounded"; color="#cbd5e0"; fontname="Helvetica"; fontsize=10;',
+            ]
+        )
+        for neuron_index in range(layer_size):
+            activation = (
+                f"{validated_activations[layer_index][neuron_index]:.2f}"
+                if validated_activations is not None
+                else str(neuron_index + 1)
+            )
+            lines.append(
+                f"    L{layer_index}N{neuron_index} [label={quote(activation)}];"
+            )
+        lines.append("  }")
+
+    for layer_index, matrix in enumerate(validated_weights or []):
+        for source_index, row in enumerate(matrix):
+            for target_index, weight in enumerate(row):
+                color = "#3182ce" if weight > 0 else "#e53e3e" if weight < 0 else "#a0aec0"
+                penwidth = 0.5 + 3 * abs(weight) / max_weight if max_weight else 1
+                lines.append(
+                    f"  L{layer_index}N{source_index} -> "
+                    f"L{layer_index + 1}N{target_index} "
+                    f"[color={quote(color)}, penwidth={penwidth:.2f}, "
+                    f"tooltip={quote(f'Weight: {weight:.4f}') }];"
+                )
+    lines.append("}")
+    return "\n".join(lines)
 
 
 def minimax_tree_source(scores, minimax_trace=None, alpha_beta_trace=None):
