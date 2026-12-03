@@ -28,8 +28,9 @@ strategies. The Streamlit UI includes:
   inertia. The graph-search view also
   shows the edge cost and cumulative path cost at every route step.
 - **TensorFlow:** train a small neural network on synthetic regression data and
-  view its predictions and training-loss curve. TensorFlow is imported only
-  when training is requested.
+  view its predictions, training-loss curve, and a diagram of its neurons,
+  sample activations, and learned connection weights. TensorFlow is imported
+  only when training is requested.
 - **Flask JSON API:** run graph searches from another application or script.
 
 ## Run the Streamlit app

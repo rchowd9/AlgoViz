@@ -8,6 +8,7 @@ from visualization import (
     decision_tree_source,
     kmeans_trace,
     minimax_tree_source,
+    neural_network_source,
     parse_graph,
     search_array,
     search_graph,
@@ -90,6 +91,25 @@ class GraphSearchTests(unittest.TestCase):
 
 
 class AlgorithmTraceTests(unittest.TestCase):
+    def test_neural_network_source_renders_activations_and_weight_signs(self):
+        source = neural_network_source(
+            [2, 1],
+            weights=[[[0.5], [-0.25]]],
+            activations=[[0.0, 1.0], [0.42]],
+        )
+
+        self.assertIn('label="Input (2 neurons)"', source)
+        self.assertIn('label="Output (1 neuron)"', source)
+        self.assertIn('L0N0 [label="0.00"]', source)
+        self.assertIn('L0N1 [label="1.00"]', source)
+        self.assertIn('L1N0 [label="0.42"]', source)
+        self.assertIn('L0N0 -> L1N0 [color="#3182ce"', source)
+        self.assertIn('L0N1 -> L1N0 [color="#e53e3e"', source)
+
+    def test_neural_network_source_rejects_mismatched_weight_shapes(self):
+        with self.assertRaisesRegex(ValueError, "invalid number of columns"):
+            neural_network_source([2, 1], weights=[[[0.5, 0.1], [-0.25, 0.3]]])
+
     def test_minimax_tree_source_renders_scores_and_pruned_leaf(self):
         scores = [3, 5, 2, 9, 12, 5, 23, 7]
         minimax_trace = [

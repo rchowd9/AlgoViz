@@ -26,6 +26,7 @@ from visualization import (
     hill_climb_trace,
     kmeans_trace,
     minimax_tree_source,
+    neural_network_source,
     parse_graph,
     search_array,
     search_graph,
@@ -1245,14 +1246,45 @@ with tensorflow_tab:
         model.compile(optimizer="adam", loss="mse")
         history = model.fit(x[:, tf.newaxis], y[:, tf.newaxis], epochs=epochs, verbose=0)
         prediction = model.predict(x[:, tf.newaxis], verbose=0).reshape(-1).tolist()
+        dense_layers = [
+            layer for layer in model.layers if isinstance(layer, tf.keras.layers.Dense)
+        ]
+        activation_model = tf.keras.Model(
+            inputs=model.inputs,
+            outputs=[layer.output for layer in dense_layers],
+        )
+        network_activations = activation_model.predict([[0.0]], verbose=0)
         st.session_state["tensorflow_result"] = {
             "target": y.numpy().tolist(),
             "prediction": prediction,
             "loss": history.history["loss"],
+            "network": {
+                "layer_sizes": [int(model.input_shape[-1])]
+                + [int(layer.units) for layer in dense_layers],
+                "weights": [layer.get_weights()[0].tolist() for layer in dense_layers],
+                "activations": [[0.0]]
+                + [layer_values[0].tolist() for layer_values in network_activations],
+            },
         }
 
     tensorflow_result = st.session_state.get("tensorflow_result")
     if tensorflow_result:
+        network = tensorflow_result.get("network")
+        if network:
+            st.subheader("Neural network")
+            st.graphviz_chart(
+                neural_network_source(
+                    network["layer_sizes"],
+                    network["weights"],
+                    network["activations"],
+                ),
+                width="stretch",
+            )
+            st.caption(
+                "Each neuron shows its activation for input x = 0. Blue connections have "
+                "positive weights, red connections have negative weights, and thicker "
+                "connections have larger absolute weights."
+            )
         st.line_chart(
             {
                 "Target": tensorflow_result["target"],
