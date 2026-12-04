@@ -2250,7 +2250,6 @@ class MultiLayerNeuralNetwork:
 import tensorflow as tf
 from tensorflow.keras import layers, models
 import numpy as np
-import matplotlib.pyplot as plt
 
 X_train = np.random.rand(1000, 20)
 y_train = np.random.randint(0, 2, size=(1000, 1))
