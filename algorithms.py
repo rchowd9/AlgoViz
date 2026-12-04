@@ -2343,3 +2343,80 @@ class MLP:
     def predict(self, X):
         return (self.forward(X) >= 0.5).astype(int)
 
+import math
+import random
+
+class Node:
+    def __init__(self, state, parent=None, move=None):
+        self.state = state
+        self.parent = parent
+        self.move = move
+        self.children = []
+        self.untried = []
+        self.visits = 0
+        self.value = 0.0
+
+    def add_child(self, move):
+        child = Node(self.state, self, move)
+        self.children.append(child)
+        self.untried.append(child)
+        return child
+
+    @property
+    def q(self):
+        if self.visits == 0:
+            return 0.0
+        return -self.value / self.visits
+
+    def uct(self, c):
+        if self.visits == 0:
+            return 0.0
+        return self.q + c * math.sqrt(math.log(self.parent.visits) / self.visits)
+
+    def choose_best_child(self, c):
+        return max(self.children, key=lambda n: n.uct(c))
+
+    def choose_random_child(self):
+        return random.choice(self.children) if self.children else None
+
+    def is_terminal(self):
+        return len(self.children) == 0
+
+class MCTS:
+    def __init__(self, c=1.4):
+        self.c = c
+
+    def search(self, root, budget):
+        for _ in range(budget):
+            node = root
+            while not node.is_terminal() and node.children:
+                node = node.choose_best_child(self.c)
+            if node.untried:
+                move = random.choice(node.untried)
+                node = node.add_child(move)
+            result = rollout(node.state)
+            self.backpropagate(root, result)
+        return max(root.children, key=lambda n: n.visits).move
+
+    def backpropagate(self, root, result):
+        node = root
+        while node:
+            node.visits += 1
+            node.value += result
+            node = node.parent
+
+def rollout(state, rng):
+    while True:
+        if state.is_terminal():
+            return state.reward()
+        child = state.choose_random_child(rng)
+        if child:
+            state = child
+        else:
+            return 0.0  # no more moves
+
+
+if __name__ == "__main__":
+    # Define a simple game state class here (e.g., Tic‑Tac‑Toe)
+    # For demo, just show the MCTS call
+    print("MCTS implemented without ML libraries.")
