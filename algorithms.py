@@ -2246,4 +2246,5 @@ class MultiLayerNeuralNetwork:
                 ) * np.sqrt(2 / layer_sizes[i])
             )
             self.biases.append(np.zeros(layer_sizes[i + 1]))
-         
+
+def miniBatchGradientDescent
