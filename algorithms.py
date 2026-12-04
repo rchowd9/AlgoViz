@@ -2247,4 +2247,28 @@ class MultiLayerNeuralNetwork:
             )
             self.biases.append(np.zeros(layer_sizes[i + 1]))
 
-def miniBatchGradientDescent
+import tensorflow as tf
+from tensorflow.keras import layers, models
+import numpy as np
+import matplotlib.pyplot as plt
+
+X_train = np.random.rand(1000, 20)
+y_train = np.random.randint(0, 2, size=(1000, 1))
+
+model = models.Sequential([
+    layers.Dense(64, activation='relu', input_shape=(20,)),
+    layers.Dense(1, activation='sigmoid')
+])
+
+model.compile(optimizer='adam', loss='binary_crossentropy', metrics=['accuracy'])
+
+class BatchLossHistory(tf.keras.callbacks.Callback):
+    def on_train_batch_end(self, batch, logs=None):
+        self.losses.append(logs['loss'])
+
+    def on_epoch_begin(self, epoch, logs=None):
+        self.losses = []
+
+batch_loss_history = BatchLossHistory()
+
+history = model.fit(X_train, y_train, epochs=10, batch_size=32, callbacks=[batch_loss_history], verbose=1)
