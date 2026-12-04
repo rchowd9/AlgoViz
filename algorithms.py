@@ -2343,10 +2343,3 @@ class MLP:
     def predict(self, X):
         return (self.forward(X) >= 0.5).astype(int)
 
-# Example usage
-np.random.seed(42)
-X_train = np.array([[0,0],[0,1],[1,0],[1,1]])
-y_train = np.array([[0],[1],[1],[0]])
-net = MLP(2, 4, 1)
-net.fit(X_train, y_train, epochs=2000)
-print("Predictions:", net.predict(X_train))
