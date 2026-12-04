@@ -2271,3 +2271,19 @@ class BatchLossHistory(tf.keras.callbacks.Callback):
 batch_loss_history = BatchLossHistory()
 
 history = model.fit(X_train, y_train, epochs=10, batch_size=32, callbacks=[batch_loss_history], verbose=1)
+
+import numpy as np
+
+def sgd(X, y, learning_rate=0.1, epochs=1000):
+    m = len(X)
+    theta = np.random.randn(2, 1)
+    X_bias = np.c_[np.ones((m, 1)), X]
+
+    for epoch in range(epochs):
+        for i in range(m):
+            random_idx = np.random.randint(m)
+            xi = X_bias[random_idx:random_idx+1]
+            yi = y[random_idx:random_idx+1]
+            gradients = 2 * xi.T @ (xi @ theta - yi)
+            theta -= learning_rate * gradients
+    return theta
