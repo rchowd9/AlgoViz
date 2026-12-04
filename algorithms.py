@@ -2287,3 +2287,66 @@ def sgd(X, y, learning_rate=0.1, epochs=1000):
             gradients = 2 * xi.T @ (xi @ theta - yi)
             theta -= learning_rate * gradients
     return theta
+
+import numpy as np
+
+class MLP:
+    def __init__(self, input_size, hidden_size, output_size, learning_rate=0.01, epochs=1000):
+        # Initialize weights and biases
+        self.W1 = np.random.randn(input_size, hidden_size) * 0.1
+        self.b1 = np.zeros((1, hidden_size))
+        self.W2 = np.random.randn(hidden_size, output_size) * 0.1
+        self.b2 = np.zeros((1, output_size))
+        self.lr = learning_rate
+        self.epochs = epochs
+
+    def sigmoid(self, x):
+        return 1 / (1 + np.exp(-x))
+
+    def softmax(self, x):
+        exp_x = np.exp(x - np.max(x, axis=1, keepdims=True))
+        return exp_x / exp_x.sum(axis=1, keepdims=True)
+
+    def forward(self, X):
+        self.z1 = np.dot(X, self.W1) + self.b1
+        self.a1 = self.sigmoid(self.z1)
+        self.z2 = np.dot(self.a1, self.W2) + self.b2
+        self.a2 = self.softmax(self.z2)
+        return self.a2
+
+    def backward(self, X, y):
+        m = X.shape[0]
+        dz2 = self.a2 - y / m
+        dW2 = np.dot(self.a1.T, dz2) / m
+        db2 = np.sum(dz2, axis=0, keepdims=True) / m
+
+        da1 = np.dot(dz2, self.W2.T)
+        dz1 = da1 * (self.a1 * (1 - self.a1))
+        dW1 = np.dot(X.T, dz1) / m
+        db1 = np.sum(dz1, axis=0, keepdims=True) / m
+
+        self.W2 -= self.lr * dW2
+        self.b2 -= self.lr * db2
+        self.W1 -= self.lr * dW1
+        self.b1 -= self.lr * db1
+
+    def fit(self, X, y, epochs=None):
+        if epochs is None:
+            epochs = self.epochs
+        for i in range(epochs):
+            pred = self.forward(X)
+            loss = -np.mean(y * np.log(pred + 1e-10))
+            self.backward(X, y)
+            if (i+1) % 100 == 0:
+                print(f"Epoch {i+1}, Loss: {loss:.4f}")
+
+    def predict(self, X):
+        return (self.forward(X) >= 0.5).astype(int)
+
+# Example usage
+np.random.seed(42)
+X_train = np.array([[0,0],[0,1],[1,0],[1,1]])
+y_train = np.array([[0],[1],[1],[0]])
+net = MLP(2, 4, 1)
+net.fit(X_train, y_train, epochs=2000)
+print("Predictions:", net.predict(X_train))
