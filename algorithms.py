@@ -2435,3 +2435,20 @@ def stochasticGradientDescent(X, y, learning_rate=0.01, epochs=1000):
             gradients = 2 * xi.T @ (xi @ theta - yi)
             theta -= learning_rate * gradients
     return theta
+
+def miniBatchGradientDescent(X, y, learning_rate=0.01, epochs=1000, batch_size=32):
+    m = len(X)
+    theta = np.random.randn(X.shape[1], 1)
+    X_b = np.c_[np.ones((m, 1)), X]
+
+    for epoch in range(epochs):
+        indices = np.random.permutation(m)
+        X_b_shuffled = X_b[indices]
+        y_shuffled = y[indices]
+
+        for i in range(0, m, batch_size):
+            xi = X_b_shuffled[i:i+batch_size]
+            yi = y_shuffled[i:i+batch_size]
+            gradients = 2 * xi.T @ (xi @ theta - yi) / len(xi)
+            theta -= learning_rate * gradients
+    return theta
