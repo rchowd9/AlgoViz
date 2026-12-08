@@ -336,6 +336,34 @@ def minimum_spanning_tree(graph):
     }
 
 
+def minimum_spanning_tree_source(graph, tree_edges):
+    selected_edges = {
+        frozenset((source, destination))
+        for source, destination, _ in tree_edges
+    }
+    lines = [
+        "graph MST {",
+        '  graph [rankdir=LR, bgcolor="transparent"];',
+        '  node [style=filled, fontname="Helvetica", fillcolor="#e2e8f0"];',
+        '  edge [fontname="Helvetica", color="#a0aec0"];',
+    ]
+    for node in graph:
+        lines.append(f"  {json.dumps(node)} [label={json.dumps(node)}];")
+    for source, neighbors in graph.items():
+        for destination, weight in neighbors.items():
+            if source >= destination:
+                continue
+            selected = frozenset((source, destination)) in selected_edges
+            color = "#38a169" if selected else "#a0aec0"
+            penwidth = "3" if selected else "1"
+            lines.append(
+                f"  {json.dumps(source)} -- {json.dumps(destination)} "
+                f"[label={json.dumps(str(weight))}, color=\"{color}\", penwidth=\"{penwidth}\"];"
+            )
+    lines.append("}")
+    return "\n".join(lines)
+
+
 def _validate_search(graph, start, goal, algorithm, heuristic, max_depth):
     if not isinstance(start, str) or not isinstance(goal, str):
         raise ValueError("The starting node and goal must be node names.")
