@@ -7,7 +7,9 @@ from visualization import (
     decision_tree_gini_details,
     decision_tree_source,
     kmeans_trace,
+    minimum_spanning_tree,
     minimax_tree_source,
+    minimum_spanning_tree_source,
     neural_network_source,
     parse_graph,
     search_array,
@@ -88,6 +90,27 @@ class GraphSearchTests(unittest.TestCase):
                     for node, neighbor in zip(result["path"], result["path"][1:])
                 )
                 self.assertEqual(result["cost"], route_cost)
+
+    def test_minimum_spanning_tree_finds_and_visualizes_lowest_weight_edges(self):
+        graph = {
+            "A": {"B": 4, "C": 1},
+            "B": {"A": 4, "C": 2},
+            "C": {"A": 1, "B": 2},
+        }
+
+        result = minimum_spanning_tree(graph)
+        source = minimum_spanning_tree_source(graph, result["edges"])
+
+        self.assertEqual(result["edges"], [("A", "C", 1), ("B", "C", 2)])
+        self.assertEqual(result["total_weight"], 3)
+        self.assertIn('"A" -- "C" [label="1", color="#38a169"', source)
+        self.assertIn('"A" -- "B" [label="4", color="#a0aec0"', source)
+
+    def test_minimum_spanning_tree_requires_undirected_connected_graph(self):
+        with self.assertRaisesRegex(ValueError, "undirected"):
+            minimum_spanning_tree({"A": {"B": 1}, "B": {}})
+        with self.assertRaisesRegex(ValueError, "connected"):
+            minimum_spanning_tree({"A": {}, "B": {}})
 
 
 class AlgorithmTraceTests(unittest.TestCase):

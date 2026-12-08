@@ -5,6 +5,7 @@ import numbers
 import numbers
 from itertools import count
 
+from algorithms import minimumSpanningTree
 from searching import binarySearch, fibonacciSearch, linearSearch, ternarySearch
 from sorting import bucket_sort, counting_sort, heap_sort, pigeonhole_sort, radixSort, shell_sort
 
@@ -20,6 +21,7 @@ SEARCH_ALGORITHMS = (
     "Iterative deepening A* search",
     "Bidirectional search",
 )
+GRAPH_ALGORITHMS = SEARCH_ALGORITHMS + ("Minimum spanning tree",)
 ARRAY_SEARCH_ALGORITHMS = (
     "Linear search",
     "Binary search",
@@ -306,6 +308,32 @@ def parse_graph(graph_data):
             if neighbor not in graph:
                 raise ValueError(f"Neighbor {neighbor!r} is not defined as a graph node.")
     return graph
+
+
+def minimum_spanning_tree(graph):
+    graph = parse_graph(graph)
+    nodes = list(graph)
+    node_indices = {node: index for index, node in enumerate(nodes)}
+    indexed_edges = []
+
+    for source, neighbors in graph.items():
+        for destination, weight in neighbors.items():
+            if source not in graph[destination] or graph[destination][source] != weight:
+                raise ValueError("A minimum spanning tree requires an undirected graph with matching edge costs.")
+            if node_indices[source] < node_indices[destination]:
+                indexed_edges.append((node_indices[source], node_indices[destination], weight))
+
+    result = minimumSpanningTree(len(nodes), indexed_edges)
+    if len(result["edges"]) != len(nodes) - 1:
+        raise ValueError("A minimum spanning tree requires a connected graph.")
+
+    return {
+        "edges": [
+            (nodes[source], nodes[destination], weight)
+            for source, destination, weight in result["edges"]
+        ],
+        "total_weight": result["total_weight"],
+    }
 
 
 def _validate_search(graph, start, goal, algorithm, heuristic, max_depth):

@@ -20,11 +20,13 @@ from algorithms import (
 )
 from visualization import (
     ARRAY_SEARCH_ALGORITHMS,
+    GRAPH_ALGORITHMS,
     SEARCH_ALGORITHMS,
     decision_tree_gini_details,
     decision_tree_source,
     hill_climb_trace,
     kmeans_trace,
+    minimum_spanning_tree,
     minimax_tree_source,
     neural_network_source,
     parse_graph,
@@ -110,6 +112,34 @@ def graphviz_source(graph, start, goal, order, path):
     return "\n".join(lines)
 
 
+def minimum_spanning_tree_source(graph, tree_edges):
+    selected_edges = {
+        frozenset((source, destination))
+        for source, destination, _ in tree_edges
+    }
+    lines = [
+        "graph MST {",
+        '  graph [rankdir=LR, bgcolor="transparent"];',
+        '  node [style=filled, fontname="Helvetica", fillcolor="#e2e8f0"];',
+        '  edge [fontname="Helvetica", color="#a0aec0"];',
+    ]
+    for node in graph:
+        lines.append(f"  {json.dumps(node)} [label={json.dumps(node)}];")
+    for source, neighbors in graph.items():
+        for destination, weight in neighbors.items():
+            if source >= destination:
+                continue
+            selected = frozenset((source, destination)) in selected_edges
+            color = "#38a169" if selected else "#a0aec0"
+            penwidth = "3" if selected else "1"
+            lines.append(
+                f"  {json.dumps(source)} -- {json.dumps(destination)} "
+                f"[label={json.dumps(str(weight))}, color=\"{color}\", penwidth=\"{penwidth}\"];"
+            )
+    lines.append("}")
+    return "\n".join(lines)
+
+
 def bellman_ford_graphviz_source(node_names, edges, source, target, trace_step=None):
     active_edge = None
     distances = {node: None for node in node_names}
@@ -190,14 +220,14 @@ search_tab, array_search_tab, sorting_tab, algorithms_tab, optimization_tab, mor
 )
 
 with search_tab:
-    st.subheader("Visualize a search through a weighted graph")
+    st.subheader("Visualize graph searches and minimum spanning trees")
     with st.sidebar:
         st.header("Graph search")
         graph_text = st.text_area(
             "Graph (JSON)",
             value=json.dumps(DEFAULT_GRAPH, indent=2),
             height=280,
-            help="Each node maps to neighboring nodes and non-negative edge costs.",
+            help="Each node maps to neighboring nodes and non-negative edge costs. Minimum spanning trees require matching costs in both directions.",
         )
 
     try:
@@ -207,13 +237,15 @@ with search_tab:
         st.stop()
 
     nodes = list(weighted_graph)
-    default_algorithm = SEARCH_ALGORITHMS.index("A* search")
+    default_algorithm = GRAPH_ALGORITHMS.index("A* search")
     with st.form("search-controls"):
-        first, second, third = st.columns(3)
-        algorithm = first.selectbox("Search method", SEARCH_ALGORITHMS, index=default_algorithm)
-        start = second.selectbox("Start node", nodes)
-        goal = third.selectbox("Goal node", nodes, index=len(nodes) - 1)
-        max_depth = st.number_input("Maximum depth (limited searches)", min_value=0, max_value=100, value=10)
+        algorithm = st.selectbox("Graph algorithm", GRAPH_ALGORITHMS, index=default_algorithm)
+        start = goal = None
+        if algorithm != "Minimum spanning tree":
+            first, second = st.columns(2)
+            start = first.selectbox("Start node", nodes)
+            goal = second.selectbox("Goal node", nodes, index=len(nodes) - 1)
+            max_depth = st.number_input("Maximum depth (limited searches)", min_value=0, max_value=100, value=10)
 
         heuristic = None
         if algorithm in {
@@ -233,22 +265,53 @@ with search_tab:
 
     if submitted:
         try:
-            heuristic = json.loads(heuristic_text) if heuristic_text else None
-            result = search_graph(
-                weighted_graph,
-                start,
-                goal,
-                algorithm,
-                heuristic=heuristic,
-                max_depth=int(max_depth),
-            )
-            st.session_state["search_result"] = result
-            st.session_state["search_settings"] = (algorithm, start, goal, weighted_graph)
+            if algorithm == "Minimum spanning tree":
+                result = minimum_spanning_tree(weighted_graph)
+                st.session_state["mst_result"] = result
+                st.session_state["mst_graph"] = weighted_graph
+                st.session_state.pop("search_settings", None)
+            else:
+                heuristic = json.loads(heuristic_text) if heuristic_text else None
+                result = search_graph(
+                    weighted_graph,
+                    start,
+                    goal,
+                    algorithm,
+                    heuristic=heuristic,
+                    max_depth=int(max_depth),
+                )
+                st.session_state["search_result"] = result
+                st.session_state["search_settings"] = (algorithm, start, goal, weighted_graph)
+                st.session_state.pop("mst_graph", None)
+                st.session_state.pop("mst_result", None)
         except (json.JSONDecodeError, ValueError) as error:
-            st.error(f"Could not run search: {error}")
+            st.error(f"Could not run graph algorithm: {error}")
 
     saved_settings = st.session_state.get("search_settings")
-    if saved_settings and saved_settings[3] == weighted_graph:
+    if algorithm == "Minimum spanning tree":
+        if st.session_state.get("mst_graph") == weighted_graph:
+            result = st.session_state["mst_result"]
+            first, second, third = st.columns(3)
+            first.metric("Edges in tree", len(result["edges"]))
+            second.metric("Total weight", result["total_weight"])
+            third.metric("Nodes", len(weighted_graph))
+            st.graphviz_chart(
+                minimum_spanning_tree_source(weighted_graph, result["edges"]),
+                width="stretch",
+            )
+            st.write(
+                "**Selected edges:**",
+                ", ".join(
+                    f"{source} — {destination} ({weight})"
+                    for source, destination, weight in result["edges"]
+                ) or "No edges needed for a single-node graph.",
+            )
+            st.caption("Green edges are included in the minimum spanning tree.")
+        elif st.session_state.get("mst_graph") is not None:
+            st.info("The graph has changed. Run the minimum spanning tree again to refresh the visualization.")
+        else:
+            st.info("Choose a graph algorithm and run it to see the visualization.")
+    elif saved_settings and saved_settings[3] == weighted_graph:
         algorithm, start, goal, _ = saved_settings
         result = st.session_state["search_result"]
         first, second, third = st.columns(3)
@@ -306,7 +369,7 @@ with search_tab:
     elif saved_settings:
         st.info("The graph has changed. Run the search again to refresh the visualization.")
     else:
-        st.info("Choose a search method and run it to see the traversal and route.")
+        st.info("Choose a graph algorithm and run it to see the visualization.")
 
 with array_search_tab:
     st.subheader("Find a value in a sequence")
