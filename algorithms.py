@@ -2420,3 +2420,18 @@ if __name__ == "__main__":
     # Define a simple game state class here (e.g., Tic‑Tac‑Toe)
     # For demo, just show the MCTS call
     print("MCTS implemented without ML libraries.")
+
+
+def stochasticGradientDescent(X, y, learning_rate=0.01, epochs=1000):
+    m = len(X)
+    theta = np.random.randn(X.shape[1], 1)
+    X_b = np.c_[np.ones((m, 1)), X]
+
+    for epoch in range(epochs):
+        for i in range(m):
+            random_index = np.random.randint(m)
+            xi = X_b[random_index:random_index+1]
+            yi = y[random_index:random_index+1]
+            gradients = 2 * xi.T @ (xi @ theta - yi)
+            theta -= learning_rate * gradients
+    return theta
