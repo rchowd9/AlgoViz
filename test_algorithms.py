@@ -8,6 +8,7 @@ from algorithms import (
     affinity_propagation,
     agglomerative_clustering,
     bellmanFord,
+    beliefStateUpdate,
     dijikstra,
     euclideanAlgorithm,
     geneticAlgorithm,

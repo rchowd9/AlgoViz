@@ -474,7 +474,7 @@ def h_minimax(state, depth, maximizing_player, evaluate_function, heuristic_func
         best_score = min(best_score, score)
     return best_score
 
-def beliefStateUpdate(prior_belief, observation, transition_model, observation_model):
+def beliefStateUpdate(prior_belief, observation, transition_model, observation_model, trace=None):
     """
     Updates the belief state based on the prior belief, observation, transition model, and observation model.
 
@@ -487,21 +487,76 @@ def beliefStateUpdate(prior_belief, observation, transition_model, observation_m
     Returns:
     - A new belief state as a dictionary (state -> updated probability).
     """
+    if not isinstance(prior_belief, dict):
+        raise ValueError("Prior belief must be a dictionary.")
+    if not prior_belief:
+        raise ValueError("Prior belief must contain at least one state.")
+    if not callable(transition_model):
+        raise ValueError("Transition model must be callable.")
+    if not callable(observation_model):
+        raise ValueError("Observation model must be callable.")
+
+    for probability in prior_belief.values():
+        if (
+            isinstance(probability, bool)
+            or not isinstance(probability, numbers.Real)
+            or not math.isfinite(probability)
+            or probability < 0
+        ):
+            raise ValueError("Prior belief probabilities must be finite non-negative numbers.")
+    if sum(prior_belief.values()) <= 0:
+        raise ValueError("Prior belief must have a positive total probability.")
+
     predicted = {}
     for state, prior_probability in prior_belief.items():
-        for next_state, transition_probability in transition_model(state).items():
+        transitions = transition_model(state)
+        if not isinstance(transitions, dict):
+            raise ValueError("Transition model must return a dictionary.")
+        for next_state, transition_probability in transitions.items():
+            if (
+                isinstance(transition_probability, bool)
+                or not isinstance(transition_probability, numbers.Real)
+                or not math.isfinite(transition_probability)
+                or transition_probability < 0
+            ):
+                raise ValueError("Transition probabilities must be finite non-negative numbers.")
             predicted[next_state] = predicted.get(next_state, 0.0) + (
                 prior_probability * transition_probability
             )
 
-    updated = {
-        state: probability * observation_model(state, observation)
-        for state, probability in predicted.items()
-    }
+    updated = {}
+    for state, probability in predicted.items():
+        observation_probability = observation_model(state, observation)
+        if (
+            isinstance(observation_probability, bool)
+            or not isinstance(observation_probability, numbers.Real)
+            or not math.isfinite(observation_probability)
+            or not 0 <= observation_probability <= 1
+        ):
+            raise ValueError(
+                "Observation probabilities must be finite numbers between 0 and 1."
+            )
+        updated[state] = probability * observation_probability
+
     total_probability = sum(updated.values())
-    if total_probability <= 0:
+    if not math.isfinite(total_probability) or total_probability <= 0:
         raise ValueError("The observation has zero probability under the predicted belief.")
-    return {state: probability / total_probability for state, probability in updated.items()}
+
+    result = {
+        state: probability / total_probability
+        for state, probability in updated.items()
+    }
+    if trace is not None:
+        trace.append(
+            {
+                "observation": observation,
+                "predicted_belief": dict(predicted),
+                "updated_belief": dict(updated),
+                "normalizer": total_probability,
+                "result_belief": dict(result),
+            }
+        )
+    return result
 
 def kNearestNeighbors(data, query_point, k, trace=None):
     """
