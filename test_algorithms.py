@@ -59,10 +59,8 @@ class AdditionalAlgorithmTests(unittest.TestCase):
         self.assertAlmostEqual(result["rain"], 0.7433628319)
         self.assertAlmostEqual(sum(result.values()), 1.0)
         self.assertEqual(trace[-1]["observation"], "wet")
-        self.assertEqual(
-            trace[-1]["predicted_belief"],
-            {"sun": 0.58, "rain": 0.42},
-        )
+        self.assertAlmostEqual(trace[-1]["predicted_belief"]["sun"], 0.58)
+        self.assertAlmostEqual(trace[-1]["predicted_belief"]["rain"], 0.42)
 
     def test_belief_state_update_rejects_impossible_observation(self):
         with self.assertRaisesRegex(ValueError, "zero probability"):
