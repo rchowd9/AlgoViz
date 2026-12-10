@@ -483,6 +483,7 @@ def beliefStateUpdate(prior_belief, observation, transition_model, observation_m
     - observation: The current observation.
     - transition_model: A function that takes a state and returns a dictionary of next states with their probabilities.
     - observation_model: A function that takes a state and an observation and returns the probability of that observation given the state.
+    - trace: Optional list that receives the prediction and observation update steps.
 
     Returns:
     - A new belief state as a dictionary (state -> updated probability).

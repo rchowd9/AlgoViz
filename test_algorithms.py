@@ -37,6 +37,53 @@ class IntegerState:
 
 
 class AdditionalAlgorithmTests(unittest.TestCase):
+    def test_belief_state_update_predicts_merges_and_normalizes(self):
+        prior = {"sun": 0.6, "rain": 0.4}
+        trace = []
+
+        result = beliefStateUpdate(
+            prior,
+            "wet",
+            lambda state: (
+                {"sun": 0.7, "rain": 0.3}
+                if state == "sun"
+                else {"sun": 0.4, "rain": 0.6}
+            ),
+            lambda state, observation: (
+                0.2 if state == "sun" else 0.8
+            ),
+            trace=trace,
+        )
+
+        self.assertAlmostEqual(result["sun"], 0.2566371681)
+        self.assertAlmostEqual(result["rain"], 0.7433628319)
+        self.assertAlmostEqual(sum(result.values()), 1.0)
+        self.assertEqual(trace[-1]["observation"], "wet")
+        self.assertEqual(
+            trace[-1]["predicted_belief"],
+            {"sun": 0.58, "rain": 0.42},
+        )
+
+    def test_belief_state_update_rejects_impossible_observation(self):
+        with self.assertRaisesRegex(ValueError, "zero probability"):
+            beliefStateUpdate(
+                {"sun": 1.0},
+                "wet",
+                lambda state: {"sun": 1.0},
+                lambda state, observation: 0.0,
+            )
+
+    def test_belief_state_update_validates_probabilities(self):
+        with self.assertRaisesRegex(ValueError, "Prior belief"):
+            beliefStateUpdate({}, "wet", lambda state: {"sun": 1.0}, lambda state, observation: 1.0)
+        with self.assertRaisesRegex(ValueError, "Transition probabilities"):
+            beliefStateUpdate(
+                {"sun": 1.0},
+                "wet",
+                lambda state: {"sun": -0.1},
+                lambda state, observation: 1.0,
+            )
+
     def test_gradient_descent_minimizes_scalar_quadratic(self):
         result = gradientDescent(lambda point: 2 * (point - 3), -8.0, 0.1, 25)
 
