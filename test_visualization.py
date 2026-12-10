@@ -4,6 +4,7 @@ from api import app as flask_app
 from algorithms import trainDecisionTreeClassifier
 from visualization import (
     ARRAY_SEARCH_ALGORITHMS,
+    belief_state_chart,
     decision_tree_gini_details,
     decision_tree_source,
     kmeans_trace,
@@ -114,6 +115,26 @@ class GraphSearchTests(unittest.TestCase):
 
 
 class AlgorithmTraceTests(unittest.TestCase):
+    def test_belief_state_chart_compares_prior_prediction_and_posterior(self):
+        chart = belief_state_chart(
+            {"Sunny": 0.5, "Rainy": 0.5},
+            {
+                "predicted_belief": {"Sunny": 0.55, "Rainy": 0.45},
+                "result_belief": {"Sunny": 0.133, "Rainy": 0.867},
+            },
+        )
+
+        chart_data = chart.to_dict()["data"]["values"]
+        self.assertEqual(len(chart_data), 6)
+        self.assertEqual(
+            {row["Stage"] for row in chart_data},
+            {"Prior", "After transition", "After observation"},
+        )
+        self.assertIn(
+            {"State": "Rainy", "Stage": "After observation", "Probability": 0.867},
+            chart_data,
+        )
+
     def test_neural_network_source_renders_activations_and_weight_signs(self):
         source = neural_network_source(
             [2, 1],

@@ -5,6 +5,8 @@ import numbers
 import numbers
 from itertools import count
 
+import altair as alt
+
 from algorithms import minimumSpanningTree
 from searching import binarySearch, fibonacciSearch, linearSearch, ternarySearch
 from sorting import bucket_sort, counting_sort, heap_sort, pigeonhole_sort, radixSort, shell_sort
@@ -28,6 +30,41 @@ ARRAY_SEARCH_ALGORITHMS = (
     "Ternary search",
     "Fibonacci search",
 )
+
+
+def belief_state_chart(prior_belief, update_step):
+    states = list(
+        dict.fromkeys(
+            list(prior_belief)
+            + list(update_step["predicted_belief"])
+            + list(update_step["result_belief"])
+        )
+    )
+    stages = (
+        ("Prior", prior_belief),
+        ("After transition", update_step["predicted_belief"]),
+        ("After observation", update_step["result_belief"]),
+    )
+    rows = [
+        {
+            "State": str(state),
+            "Stage": stage,
+            "Probability": belief.get(state, 0.0),
+        }
+        for stage, belief in stages
+        for state in states
+    ]
+    return (
+        alt.Chart(alt.Data(values=rows))
+        .mark_bar()
+        .encode(
+            x=alt.X("State:N", title="Hidden state"),
+            xOffset=alt.XOffset("Stage:N"),
+            y=alt.Y("Probability:Q", title="Belief probability", scale=alt.Scale(domain=[0, 1])),
+            color=alt.Color("Stage:N", title="Update stage"),
+            tooltip=["State:N", "Stage:N", alt.Tooltip("Probability:Q", format=".3f")],
+        )
+    )
 
 
 def neural_network_source(layer_sizes, weights=None, activations=None):

@@ -7,6 +7,7 @@ import streamlit as st
 from algorithms import (
     alphaBetaPruning,
     bellmanFord,
+    beliefStateUpdate,
     binaryGCDAlgorithm,
     dijikstra,
     euclideanAlgorithm,
@@ -22,6 +23,7 @@ from visualization import (
     ARRAY_SEARCH_ALGORITHMS,
     GRAPH_ALGORITHMS,
     SEARCH_ALGORITHMS,
+    belief_state_chart,
     decision_tree_gini_details,
     decision_tree_source,
     hill_climb_trace,
@@ -542,7 +544,7 @@ with optimization_tab:
 
 with more_algorithms_tab:
     st.subheader("Explore additional algorithms")
-    bellman_tab, dijkstra_tab, annealing_tab, game_search_tab, knn_tab, decision_tree_tab, kmeans_tab, genetic_tab, beam_tab = st.tabs(
+    bellman_tab, dijkstra_tab, annealing_tab, game_search_tab, knn_tab, decision_tree_tab, kmeans_tab, genetic_tab, beam_tab, belief_tab = st.tabs(
         [
             "Bellman-Ford",
             "Dijkstra",
@@ -553,6 +555,7 @@ with more_algorithms_tab:
             "K-means",
             "Genetic algorithm",
             "Local beam search",
+            "Belief state",
         ]
     )
 
@@ -1168,6 +1171,88 @@ with more_algorithms_tab:
             st.caption("The beam size limits how many nodes remain active after each expansion step.")
         else:
             st.info("Run a beam search to see which states remain in the active frontier.")
+
+    with belief_tab:
+        st.write(
+            "Track a hidden weather state using a transition model and an observation. "
+            "The chart compares the prior belief, the transition prediction, and the "
+            "posterior after observing whether someone carries an umbrella."
+        )
+        with st.form("belief-state-controls"):
+            prior_sunny = st.slider(
+                "Prior probability of sunny weather",
+                min_value=0.0,
+                max_value=1.0,
+                value=0.5,
+                step=0.05,
+                key="belief_prior_sunny",
+            )
+            observation = st.selectbox(
+                "Observation",
+                ["Umbrella", "No umbrella"],
+                key="belief_observation",
+            )
+            submitted_belief = st.form_submit_button(
+                "Update belief",
+                type="primary",
+            )
+
+        if submitted_belief:
+            prior = {"Sunny": prior_sunny, "Rainy": 1.0 - prior_sunny}
+            transition_model = {
+                "Sunny": {"Sunny": 0.8, "Rainy": 0.2},
+                "Rainy": {"Sunny": 0.3, "Rainy": 0.7},
+            }
+            umbrella_likelihood = {"Sunny": 0.1, "Rainy": 0.8}
+            likelihood = (
+                umbrella_likelihood
+                if observation == "Umbrella"
+                else {
+                    state: 1.0 - probability
+                    for state, probability in umbrella_likelihood.items()
+                }
+            )
+            update_trace = []
+            try:
+                posterior = beliefStateUpdate(
+                    prior,
+                    observation,
+                    transition_model.__getitem__,
+                    lambda state, observed: likelihood[state],
+                    trace=update_trace,
+                )
+                st.session_state["belief_state_result"] = {
+                    "prior": prior,
+                    "posterior": posterior,
+                    "trace": update_trace,
+                }
+            except ValueError as error:
+                st.error(f"Could not update belief state: {error}")
+
+        belief_result = st.session_state.get("belief_state_result")
+        if belief_result:
+            update_step = belief_result["trace"][-1]
+            st.altair_chart(
+                belief_state_chart(belief_result["prior"], update_step),
+                use_container_width=True,
+            )
+            first, second = st.columns(2)
+            first.metric(
+                "Probability of rain after observation",
+                f"{belief_result['posterior']['Rainy']:.1%}",
+            )
+            second.metric(
+                "Probability of sun after observation",
+                f"{belief_result['posterior']['Sunny']:.1%}",
+            )
+            st.caption(
+                f"Observation: {update_step['observation']}. "
+                f"Evidence probability (normalizer): {update_step['normalizer']:.3f}. "
+                "Sunny transitions to Sunny with probability 0.8; Rainy transitions "
+                "to Sunny with probability 0.3."
+            )
+        else:
+            st.info("Choose a prior and observation, then update the belief to see the chart.")
 
     with knn_tab:
         st.write("Classify a two-dimensional point using k-nearest neighbors.")

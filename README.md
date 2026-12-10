@@ -28,7 +28,8 @@ strategies. The Streamlit UI includes:
   from labeled 2D points and inspect its Graphviz visualization, depth, leaves,
   training accuracy, and per-node Gini calculations. Run K-means clustering on
   editable 2D points and step through assignments, centroid positions, and
-  inertia. The graph-search view also
+  inertia. The belief-state view illustrates prediction and observation updates
+  for a hidden weather state. The graph-search view also
   shows the edge cost and cumulative path cost at every route step.
 - **TensorFlow:** train a small neural network on synthetic regression data and
   view its predictions, training-loss curve, and a diagram of its neurons,
