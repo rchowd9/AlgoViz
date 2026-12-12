@@ -546,15 +546,17 @@ with optimization_tab:
 
 with more_algorithms_tab:
     st.subheader("Explore additional algorithms")
-    bellman_tab, dijkstra_tab, annealing_tab, game_search_tab, knn_tab, decision_tree_tab, kmeans_tab, genetic_tab, beam_tab, belief_tab = st.tabs(
+    bellman_tab, dijkstra_tab, annealing_tab, game_search_tab, expectimax_tab, knn_tab, decision_tree_tab, kmeans_tab, lightgbm_tab, genetic_tab, beam_tab, belief_tab = st.tabs(
         [
             "Bellman-Ford",
             "Dijkstra",
             "Simulated annealing",
             "Minimax",
+            "Expectimax",
             "Nearest neighbors",
             "Decision tree",
             "K-means",
+            "LightGBM",
             "Genetic algorithm",
             "Local beam search",
             "Belief state",
