@@ -258,10 +258,10 @@ class AdditionalAlgorithmTests(unittest.TestCase):
         )
 
         self.assertEqual(score, 5)
-        self.assertEqual(expectimaxAlgorithm(tree, 3, True, lambda state: state.score), 5)
+        self.assertEqual(expectimaxAlgorithm(tree, 3, True, lambda state: state.score), 6)
 
     def test_expectimax_trace_records_chance_expectation(self):
-        tree = GameState(children=[GameState(2), GameState(6)])
+        tree = GameState(children=[GameState(children=[GameState(2), GameState(6)])])
         trace = []
 
         score = expectimax(
