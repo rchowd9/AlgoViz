@@ -14,8 +14,10 @@ from algorithms import (
     geneticAlgorithm,
     gradientDescent,
     kNearestNeighbors,
+    LightGBM,
     localBeamSearch,
     miniMaxAlgorithm,
+    expectimax,
     simulatedAnnealing,
     trainDecisionTreeClassifier,
 )

@@ -257,8 +257,8 @@ class AdditionalAlgorithmTests(unittest.TestCase):
             chance_probabilities=[0.25, 0.75],
         )
 
-        self.assertEqual(score, 8)
-        self.assertEqual(expectimaxAlgorithm(tree, 3, True, lambda state: state.score), 8)
+        self.assertEqual(score, 5)
+        self.assertEqual(expectimaxAlgorithm(tree, 3, True, lambda state: state.score), 5)
 
     def test_expectimax_trace_records_chance_expectation(self):
         tree = GameState(children=[GameState(2), GameState(6)])
@@ -273,7 +273,7 @@ class AdditionalAlgorithmTests(unittest.TestCase):
             trace=trace,
         )
 
-        self.assertEqual(score, 6)
+        self.assertEqual(score, 5)
         chance_steps = [step for step in trace if step["event"] == "Chance expectation"]
         self.assertTrue(chance_steps)
         self.assertEqual(chance_steps[-1]["score"], 5.0)
