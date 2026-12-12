@@ -20,8 +20,9 @@ strategies. The Streamlit UI includes:
   objective.
 - **Additional algorithms:** compare Dijkstra distances on the editable graph,
   run simulated annealing on the hill-climbing objective, compare minimax with
-  alpha-beta pruning on a sample game tree, classify points with k-nearest
-  neighbors, and evolve a binary string with a genetic algorithm. Step-by-step
+  alpha-beta pruning and expectimax on sample game trees, classify points with k-nearest
+  neighbors, fit a LightGBM-style gradient booster, and evolve a binary string
+  with a genetic algorithm. Step-by-step
   traces show annealing proposals and decisions, minimax evaluations and
   propagated scores, alpha-beta cutoffs and skipped branches, nearest-neighbor
   distances, and genetic-algorithm fitness. Train a scikit-learn decision tree

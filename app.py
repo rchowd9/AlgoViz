@@ -914,6 +914,73 @@ with more_algorithms_tab:
                 use_container_width=True,
             )
 
+    with expectimax_tab:
+        st.write("Compare chance-outcome expectations with the maximizing move in a binary game tree.")
+        chance_left = st.slider("Left outcome probability", 0.05, 0.95, 0.50, 0.05)
+        with st.form("expectimax-controls"):
+            left_score = st.number_input("Left branch leaf 1", value=2, step=1)
+            left_score_2 = st.number_input("Left branch leaf 2", value=6, step=1)
+            right_score = st.number_input("Right branch leaf 1", value=8, step=1)
+            right_score_2 = st.number_input("Right branch leaf 2", value=4, step=1)
+            submitted = st.form_submit_button("Run expectimax", type="primary")
+        if submitted:
+            tree = _GameState(
+                children=[
+                    _GameState(children=[_GameState(score=left_score), _GameState(score=left_score_2)]),
+                    _GameState(children=[_GameState(score=right_score), _GameState(score=right_score_2)]),
+                ]
+            )
+            trace = []
+            score = expectimax(
+                tree,
+                3,
+                True,
+                lambda state: state.score,
+                chance_probabilities=[chance_left, 1 - chance_left],
+                trace=trace,
+            )
+            st.metric("Expectimax score", f"{score:.3f}")
+            st.caption("The two chance branches are averaged, then the root chooses the larger expected value.")
+            st.dataframe(
+                [
+                    {
+                        "Node": "Root" if not item["node_path"] else "Root → " + " → ".join(
+                            "Left" if child_index == 0 else "Right"
+                            for child_index in item["node_path"]
+                        ),
+                        "Turn": item["player"],
+                        "Action": item["event"],
+                        "Score": item["score"],
+                    }
+                    for item in trace
+                ],
+                hide_index=True,
+                use_container_width=True,
+            )
+
+    with lightgbm_tab:
+        st.write("Fit a LightGBM-style gradient-boosted residual model to a simple linear dataset.")
+        with st.form("lightgbm-controls"):
+            estimators = st.slider("Estimators", 1, 100, 20)
+            learning_rate = st.slider("Learning rate", 0.01, 1.0, 0.1, 0.01)
+            max_depth = st.slider("Maximum depth", 1, 6, 2)
+            run_lightgbm = st.form_submit_button("Run LightGBM", type="primary")
+        if run_lightgbm:
+            X = [[float(value)] for value in range(6)]
+            y = [0.0, 1.0, 2.0, 3.0, 4.0, 5.0]
+            model = LightGBM(
+                n_estimators=estimators,
+                learning_rate=learning_rate,
+                max_depth=max_depth,
+                num_leaves=2 ** max_depth,
+            ).fit(X, y)
+            predictions = model.predict(X)
+            st.line_chart(
+                {"Target": y, "Prediction": predictions.tolist()},
+                height=280,
+            )
+            st.success(f"Final prediction: {predictions[-1]:.3f}")
+
     with decision_tree_tab:
         st.write("Train a decision tree classifier on two-dimensional labeled points.")
         with st.form("decision-tree-controls"):
