@@ -4,6 +4,9 @@ from unittest.mock import patch
 from algorithms import (
     DBSCAN,
     DecisionTree,
+    LightGBM,
+    expectimax,
+    expectimaxAlgorithm,
     alphaBetaPruning,
     affinity_propagation,
     agglomerative_clustering,
@@ -237,6 +240,55 @@ class AdditionalAlgorithmTests(unittest.TestCase):
         )
         self.assertEqual(trace[-1]["event"], "Select maximum")
         self.assertEqual(trace[-1]["score"], score)
+
+    def test_expectimax_averages_chance_nodes(self):
+        tree = GameState(
+            children=[
+                GameState(children=[GameState(2), GameState(6)]),
+                GameState(children=[GameState(8), GameState(4)]),
+            ]
+        )
+
+        score = expectimax(
+            tree,
+            3,
+            True,
+            lambda state: state.score,
+            chance_probabilities=[0.25, 0.75],
+        )
+
+        self.assertEqual(score, 5.5)
+        self.assertEqual(expectimaxAlgorithm(tree, 3, True, lambda state: state.score), 5.5)
+
+    def test_expectimax_trace_records_chance_expectation(self):
+        tree = GameState(children=[GameState(2), GameState(6)])
+        trace = []
+
+        score = expectimax(
+            tree,
+            2,
+            True,
+            lambda state: state.score,
+            chance_probabilities=[0.25, 0.75],
+            trace=trace,
+        )
+
+        self.assertEqual(score, 6)
+        chance_steps = [step for step in trace if step["event"] == "Chance expectation"]
+        self.assertTrue(chance_steps)
+        self.assertEqual(chance_steps[-1]["score"], 5.0)
+
+    def test_lightgbm_fits_and_predicts(self):
+        X = [[0], [1], [2], [3], [4], [5]]
+        y = [0, 1, 2, 3, 4, 5]
+        model = LightGBM(n_estimators=10, learning_rate=0.1, max_depth=2, num_leaves=4)
+
+        fitted = model.fit(X, y)
+        predictions = fitted.predict(X)
+
+        self.assertIs(fitted, model)
+        self.assertEqual(predictions.shape, (6,))
+        self.assertGreater(predictions[5], predictions[0])
 
     def test_nearest_neighbor_trace_is_sorted_by_distance(self):
         data = [([0, 0], "near"), ([2, 2], "near"), ([9, 9], "far")]

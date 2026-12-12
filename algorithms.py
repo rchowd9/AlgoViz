@@ -2595,6 +2595,118 @@ def miniBatchGradientDescent(X, y, learning_rate=0.01, epochs=1000, batch_size=3
             theta -= learning_rate * gradients
     return theta
 
+
+class LightGBM:
+    """A small LightGBM-style gradient-boosted regression model.
+
+    This implementation uses shallow regression trees fitted to residuals,
+    exposing the familiar n_estimators, learning_rate, max_depth, and
+    num_leaves controls without requiring the native LightGBM package.
+    """
+
+    def __init__(
+        self,
+        n_estimators=50,
+        learning_rate=0.1,
+        max_depth=-1,
+        num_leaves=31,
+        min_samples_split=2,
+        random_state=None,
+    ):
+        if isinstance(n_estimators, bool) or not isinstance(n_estimators, int) or n_estimators < 1:
+            raise ValueError("n_estimators must be a positive integer.")
+        if (
+            isinstance(learning_rate, bool)
+            or not isinstance(learning_rate, (int, float))
+            or not math.isfinite(learning_rate)
+            or learning_rate <= 0
+        ):
+            raise ValueError("learning_rate must be a positive number.")
+        if isinstance(max_depth, bool) or not isinstance(max_depth, int):
+            raise ValueError("max_depth must be an integer.")
+        if isinstance(num_leaves, bool) or not isinstance(num_leaves, int) or num_leaves < 2:
+            raise ValueError("num_leaves must be an integer of at least 2.")
+        if (
+            isinstance(min_samples_split, bool)
+            or not isinstance(min_samples_split, int)
+            or min_samples_split < 2
+        ):
+            raise ValueError("min_samples_split must be an integer of at least 2.")
+
+        self.n_estimators = n_estimators
+        self.learning_rate = float(learning_rate)
+        self.max_depth = max_depth
+        self.num_leaves = num_leaves
+        self.min_samples_split = min_samples_split
+        self.random_state = random_state
+        self.trees = []
+        self.base_prediction = None
+
+    def fit(self, X, y):
+        X = np.asarray(X, dtype=float)
+        y = np.asarray(y, dtype=float)
+        if X.ndim != 2:
+            raise ValueError("X must be a two-dimensional array.")
+        if y.ndim == 2 and y.shape[1] == 1:
+            y = y[:, 0]
+        if y.ndim != 1:
+            raise ValueError("y must be a one-dimensional array.")
+        if len(X) == 0 or len(X) != len(y):
+            raise ValueError("X and y must contain the same non-zero number of samples.")
+        if X.shape[1] == 0:
+            raise ValueError("X must contain at least one feature.")
+        if not np.isfinite(X).all() or not np.isfinite(y).all():
+            raise ValueError("X and y must contain only finite values.")
+
+        effective_depth = self.max_depth if self.max_depth >= 0 else max(1, int(math.ceil(math.log2(self.num_leaves))))
+        effective_depth = min(effective_depth, max(1, int(math.ceil(math.log2(self.num_leaves)))))
+
+        self.base_prediction = float(np.mean(y))
+        predictions = np.full(len(y), self.base_prediction)
+        self.trees = []
+        for _ in range(self.n_estimators):
+            residuals = y - predictions
+            tree = RegressionTree(
+                max_depth=effective_depth,
+                min_samples_split=min(self.min_samples_split, len(y)),
+            )
+            tree.fit(X, residuals)
+            predictions += self.learning_rate * tree.predict(X)
+            self.trees.append(tree)
+        return self
+
+    def predict(self, X):
+        X = np.asarray(X, dtype=float)
+        if X.ndim != 2:
+            raise ValueError("X must be a two-dimensional array.")
+        if self.base_prediction is None:
+            raise ValueError("The model must be fitted before prediction.")
+        predictions = np.full(len(X), self.base_prediction)
+        for tree in self.trees:
+            predictions += self.learning_rate * tree.predict(X)
+        return predictions
+
+    def predict_proba(self, X):
+        raw_predictions = self.predict(X)
+        positive = 1.0 / (1.0 + np.exp(-np.clip(raw_predictions, -709, 709)))
+        return np.column_stack((1.0 - positive, positive))
+
+
+LightGBMRegressor = LightGBM
+LightGBMScratch = LightGBM
+
+
+def lightgbm(X, y, n_estimators=50, learning_rate=0.1, max_depth=-1, num_leaves=31):
+    model = LightGBM(
+        n_estimators=n_estimators,
+        learning_rate=learning_rate,
+        max_depth=max_depth,
+        num_leaves=num_leaves,
+    )
+    model.fit(X, y)
+    return model.predict(X)
+
+
 class XGBoostModel():
     '''XGBoost from Scratch
     '''
