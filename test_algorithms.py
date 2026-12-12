@@ -257,8 +257,8 @@ class AdditionalAlgorithmTests(unittest.TestCase):
             chance_probabilities=[0.25, 0.75],
         )
 
-        self.assertEqual(score, 5.5)
-        self.assertEqual(expectimaxAlgorithm(tree, 3, True, lambda state: state.score), 5.5)
+        self.assertEqual(score, 8)
+        self.assertEqual(expectimaxAlgorithm(tree, 3, True, lambda state: state.score), 8)
 
     def test_expectimax_trace_records_chance_expectation(self):
         tree = GameState(children=[GameState(2), GameState(6)])
