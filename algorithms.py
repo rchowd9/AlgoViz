@@ -151,6 +151,92 @@ def miniMaxAlgorithm(state, depth, maximizing_player, evaluate_function, trace=N
     return search(state, depth, maximizing_player, ())
 
 
+def expectimax(state, depth, maximizing_player, evaluate_function, chance_probabilities=None, trace=None):
+    """
+    Evaluate an adversarial game tree with a maximizing turn and chance turns.
+
+    Maximizing nodes choose the largest child score. Chance nodes return the
+    probability-weighted average of their children.
+    """
+    if isinstance(depth, bool) or not isinstance(depth, int) or depth < 0:
+        raise ValueError("Depth must be a non-negative integer.")
+
+    def children_probabilities(current_state, children):
+        if chance_probabilities is not None:
+            probabilities = chance_probabilities
+            if callable(probabilities):
+                probabilities = [probabilities(current_state, child, index) for index, child in enumerate(children)]
+            elif hasattr(probabilities, "items") and len(probabilities) == len(children):
+                try:
+                    probabilities = [probabilities[index] for index in range(len(children))]
+                except (KeyError, TypeError):
+                    probabilities = [probabilities[child] for child in children]
+            else:
+                probabilities = list(probabilities)
+        elif hasattr(current_state, "get_probability"):
+            probabilities = [current_state.get_probability(child, index) for index, child in enumerate(children)]
+        else:
+            probabilities = [1.0 / len(children)] * len(children)
+
+        if len(probabilities) != len(children):
+            raise ValueError("Chance probabilities must contain one value per child.")
+        probabilities = [float(probability) for probability in probabilities]
+        if any(not math.isfinite(probability) or probability < 0 for probability in probabilities):
+            raise ValueError("Chance probabilities must be finite and non-negative.")
+        total = sum(probabilities)
+        if total <= 0:
+            raise ValueError("Chance probabilities must have a positive sum.")
+        return [probability / total for probability in probabilities]
+
+    def search(current_state, remaining_depth, is_max_node, node_path):
+        children = current_state.get_children() if remaining_depth > 0 else []
+        if remaining_depth == 0 or not children:
+            score = evaluate_function(current_state)
+            if trace is not None:
+                trace.append({
+                    "node_path": node_path,
+                    "depth": len(node_path),
+                    "player": "Chance" if not is_max_node else "Max",
+                    "event": "Leaf evaluation",
+                    "score": score,
+                })
+            return score
+
+        if is_max_node:
+            child_scores = [
+                search(child, remaining_depth - 1, False, node_path + (index,))
+                for index, child in enumerate(children)
+            ]
+            score = max(child_scores)
+            event = "Select maximum"
+            player = "Max"
+        else:
+            child_scores = [
+                search(child, remaining_depth - 1, True, node_path + (index,))
+                for index, child in enumerate(children)
+            ]
+            probabilities = children_probabilities(current_state, children)
+            score = sum(probability * child_score for probability, child_score in zip(probabilities, child_scores))
+            event = "Chance expectation"
+            player = "Chance"
+
+        if trace is not None:
+            trace.append({
+                "node_path": node_path,
+                "depth": len(node_path),
+                "player": player,
+                "event": event,
+                "score": score,
+                "child_scores": child_scores,
+            })
+        return score
+
+    return search(state, depth, bool(maximizing_player), ())
+
+
+expectimaxAlgorithm = expectimax
+
+
 def alphaBetaPruning(state, depth, alpha, beta, maximizing_player, evaluate_function, trace=None):
     """
     Implements the minimax algorithm with alpha-beta pruning for decision making in two-player games.
