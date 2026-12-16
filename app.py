@@ -5,6 +5,7 @@ import altair as alt
 import streamlit as st
 
 from algorithms import (
+    BayesianNetwork,
     alphaBetaPruning,
     bellmanFord,
     beliefStateUpdate,
@@ -27,7 +28,9 @@ from visualization import (
     SEARCH_ALGORITHMS,
     belief_state_chart,
     decision_tree_gini_details,
+    decision_tree_impurity_details,
     decision_tree_source,
+    bayesian_network_source,
     hill_climb_trace,
     kmeans_trace,
     minimum_spanning_tree,
@@ -546,7 +549,7 @@ with optimization_tab:
 
 with more_algorithms_tab:
     st.subheader("Explore additional algorithms")
-    bellman_tab, dijkstra_tab, annealing_tab, game_search_tab, expectimax_tab, knn_tab, decision_tree_tab, kmeans_tab, lightgbm_tab, genetic_tab, beam_tab, belief_tab = st.tabs(
+    bellman_tab, dijkstra_tab, annealing_tab, game_search_tab, expectimax_tab, knn_tab, decision_tree_tab, kmeans_tab, lightgbm_tab, genetic_tab, beam_tab, belief_tab, bayesian_tab = st.tabs(
         [
             "Bellman-Ford",
             "Dijkstra",
@@ -560,6 +563,7 @@ with more_algorithms_tab:
             "Genetic algorithm",
             "Local beam search",
             "Belief state",
+            "Bayesian network",
         ]
     )
 
@@ -989,6 +993,12 @@ with more_algorithms_tab:
                 "1, 1, red\n2, 1, red\n2, 1, blue\n4, 4, blue\n5, 4, blue",
                 help="Enter one point and label per line, separated by commas.",
             )
+            tree_criterion = st.selectbox(
+                "Split criterion",
+                ["gini", "entropy"],
+                format_func=str.title,
+                key="decision_tree_criterion",
+            )
             tree_max_depth = st.number_input(
                 "Maximum tree depth",
                 min_value=1,
@@ -1025,13 +1035,15 @@ with more_algorithms_tab:
                     training_features,
                     training_labels,
                     max_depth=int(tree_max_depth),
+                    criterion=tree_criterion,
                 )
                 st.session_state["decision_tree_result"] = {
                     "source": decision_tree_source(classifier, ["x", "y"]),
                     "depth": classifier.get_depth(),
                     "leaves": classifier.get_n_leaves(),
                     "accuracy": classifier.score(training_features, training_labels),
-                    "gini_details": decision_tree_gini_details(classifier),
+                    "criterion": classifier.criterion,
+                    "impurity_details": decision_tree_impurity_details(classifier),
                 }
             except ValueError as error:
                 st.error(f"Could not train decision tree: {error}")
@@ -1043,14 +1055,21 @@ with more_algorithms_tab:
             second.metric("Leaf nodes", tree_result["leaves"])
             third.metric("Training accuracy", f"{tree_result['accuracy']:.1%}")
             st.graphviz_chart(tree_result["source"], width="stretch")
-            st.write("**Gini impurity calculations**")
-            st.caption(
-                "Gini = 1 − Σ(class count ÷ samples)². "
-                "At a split, weighted child Gini is the children’s Gini weighted by their sample counts; "
-                "Gini gain = parent Gini − weighted child Gini."
-            )
+            if tree_result["criterion"] == "gini":
+                st.write("**Gini impurity calculations**")
+                st.caption(
+                    "Gini = 1 − Σ(class count ÷ samples)². "
+                    "At a split, weighted child Gini is the children’s Gini weighted by their sample counts; "
+                    "Gini gain = parent Gini − weighted child Gini."
+                )
+            else:
+                st.write("**Entropy calculations**")
+                st.caption(
+                    "Entropy = −Σ p(class) log₂ p(class). "
+                    "At a split, information gain = parent entropy − weighted child entropy."
+                )
             st.dataframe(
-                tree_result["gini_details"],
+                tree_result["impurity_details"],
                 hide_index=True,
                 use_container_width=True,
             )
@@ -1324,6 +1343,89 @@ with more_algorithms_tab:
             )
         else:
             st.info("Choose a prior and observation, then update the belief to see the chart.")
+
+    with bayesian_tab:
+        st.write(
+            "Use exact enumeration on a discrete Bayesian network to estimate the chance of rain "
+            "from observations about sprinkler use and wet grass."
+        )
+        network = BayesianNetwork({
+            "Rain": {
+                "parents": (),
+                "cpt": {(): {"Yes": 0.2, "No": 0.8}},
+            },
+            "Sprinkler": {
+                "parents": ("Rain",),
+                "cpt": {
+                    ("Yes",): {"Yes": 0.01, "No": 0.99},
+                    ("No",): {"Yes": 0.4, "No": 0.6},
+                },
+            },
+            "Wet grass": {
+                "parents": ("Rain", "Sprinkler"),
+                "cpt": {
+                    ("Yes", "Yes"): {"Yes": 0.99, "No": 0.01},
+                    ("Yes", "No"): {"Yes": 0.8, "No": 0.2},
+                    ("No", "Yes"): {"Yes": 0.9, "No": 0.1},
+                    ("No", "No"): {"Yes": 0.0, "No": 1.0},
+                },
+            },
+        })
+        st.graphviz_chart(bayesian_network_source(network), width="stretch")
+
+        with st.form("bayesian-network-controls"):
+            first, second = st.columns(2)
+            sprinkler_evidence = first.selectbox(
+                "Sprinkler observed",
+                ["Any", "Yes", "No"],
+                key="bayesian_sprinkler_evidence",
+            )
+            grass_evidence = second.selectbox(
+                "Wet grass observed",
+                ["Any", "Yes", "No"],
+                key="bayesian_grass_evidence",
+            )
+            submitted_bayesian = st.form_submit_button(
+                "Update rain probability",
+                type="primary",
+            )
+
+        if submitted_bayesian:
+            evidence = {}
+            if sprinkler_evidence != "Any":
+                evidence["Sprinkler"] = sprinkler_evidence
+            if grass_evidence != "Any":
+                evidence["Wet grass"] = grass_evidence
+            try:
+                st.session_state["bayesian_network_result"] = {
+                    "evidence": evidence,
+                    "posterior": network.query("Rain", evidence),
+                }
+            except ValueError as error:
+                st.error(f"Could not run Bayesian network inference: {error}")
+
+        bayesian_result = st.session_state.get("bayesian_network_result")
+        if bayesian_result:
+            posterior = bayesian_result["posterior"]
+            st.metric("Probability of rain", f"{posterior['Yes']:.1%}")
+            st.dataframe(
+                [
+                    {"Rain": state, "Posterior probability": probability}
+                    for state, probability in posterior.items()
+                ],
+                hide_index=True,
+                use_container_width=True,
+            )
+            evidence_text = ", ".join(
+                f"{variable} = {value}"
+                for variable, value in bayesian_result["evidence"].items()
+            ) or "no evidence"
+            st.caption(
+                f"Evidence: {evidence_text}. The posterior is computed by summing joint "
+                "probabilities over all network assignments and normalizing."
+            )
+        else:
+            st.info("Choose evidence and update the probability to see the posterior for rain.")
 
     with knn_tab:
         st.write("Classify a two-dimensional point using k-nearest neighbors.")
