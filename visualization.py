@@ -275,27 +275,49 @@ def decision_tree_source(classifier, feature_names):
     return "\n".join(lines)
 
 
-def decision_tree_gini_details(classifier):
+def decision_tree_impurity_details(classifier, criterion=None):
+    criterion = classifier.criterion if criterion is None else criterion
+    if criterion not in {"gini", "entropy"}:
+        raise ValueError("Criterion must be either 'gini' or 'entropy'.")
     classes = [str(label) for label in classifier.classes_]
+    metric = "Gini" if criterion == "gini" else "Entropy"
+
+    def calculate_impurity(class_counts, sample_count):
+        probabilities = [count / sample_count for count in class_counts.values()]
+        if criterion == "entropy":
+            return -sum(probability * math.log2(probability) for probability in probabilities)
+        return 1 - sum(probability ** 2 for probability in probabilities)
+
     details = []
 
     def visit(node, path):
         sample_count = node["samples"]
-        class_counts = [node["counts"].get(label, 0) for label in classifier.classes_]
-        gini = 1 - sum((count / sample_count) ** 2 for count in class_counts)
-        terms = " - ".join(
-            f"({count}/{sample_count})²" for count in class_counts if count
-        )
+        class_counts = node["counts"]
+        counts = [class_counts.get(label, 0) for label in classifier.classes_]
+        impurity = calculate_impurity(class_counts, sample_count)
+        if criterion == "gini":
+            terms = " - ".join(f"({count}/{sample_count})²" for count in counts if count)
+            calculation = f"1 - {terms} = {impurity:.3f}" if terms else "1"
+            weighted_label = "Weighted child Gini"
+            gain_label = "Gini gain"
+        else:
+            terms = " - ".join(
+                f"({count}/{sample_count}) log₂({count}/{sample_count})"
+                for count in counts if count
+            )
+            calculation = f"- {terms} = {impurity:.3f}" if terms else "0"
+            weighted_label = "Weighted child entropy"
+            gain_label = "Information gain"
         item = {
             "Node": path,
             "Samples": sample_count,
             "Class counts": ", ".join(
-                f"{label}: {count}" for label, count in zip(classes, class_counts)
+                f"{label}: {count}" for label, count in zip(classes, counts)
             ),
-            "Gini calculation": f"1 - {terms} = {gini:.3f}" if terms else "1",
-            "Gini": round(gini, 3),
-            "Weighted child Gini": "—",
-            "Gini gain": "—",
+            f"{metric} calculation": calculation,
+            metric: round(impurity, 3),
+            weighted_label: "—",
+            gain_label: "—",
         }
         details.append(item)
         if "value" not in node:
@@ -303,19 +325,39 @@ def decision_tree_gini_details(classifier):
             right_child = node["right"]
             left_count = left_child["samples"]
             right_count = right_child["samples"]
-            left_gini = left_child["impurity"]
-            right_gini = right_child["impurity"]
-            weighted_child_gini = (
-                left_count / sample_count * left_gini
-                + right_count / sample_count * right_gini
+            weighted_child_impurity = (
+                left_count / sample_count * calculate_impurity(left_child["counts"], left_count)
+                + right_count / sample_count * calculate_impurity(right_child["counts"], right_count)
             )
-            item["Weighted child Gini"] = round(weighted_child_gini, 3)
-            item["Gini gain"] = round(gini - weighted_child_gini, 3)
+            item[weighted_label] = round(weighted_child_impurity, 3)
+            item[gain_label] = round(impurity - weighted_child_impurity, 3)
             visit(left_child, f"{path} → Left")
             visit(right_child, f"{path} → Right")
 
     visit(classifier.tree, "Root")
     return details
+
+
+def decision_tree_gini_details(classifier):
+    return decision_tree_impurity_details(classifier, criterion="gini")
+
+
+def bayesian_network_source(network):
+    lines = [
+        "digraph BayesianNetwork {",
+        '  graph [rankdir="LR"];',
+        '  node [shape=ellipse, style="filled", fillcolor="#e8eef7", fontname="Helvetica"];',
+    ]
+    for variable, parents in network.parents.items():
+        label = f"{variable}\\nP({variable}"
+        if parents:
+            label += f" | {', '.join(parents)}"
+        label += ")"
+        lines.append(f"  {json.dumps(variable)} [label={json.dumps(label)}];")
+        for parent in parents:
+            lines.append(f"  {json.dumps(parent)} -> {json.dumps(variable)};")
+    lines.append("}")
+    return "\n".join(lines)
 
 
 def parse_graph(graph_data):
