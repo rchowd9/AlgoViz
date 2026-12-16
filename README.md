@@ -25,9 +25,12 @@ strategies. The Streamlit UI includes:
   with a genetic algorithm. Step-by-step
   traces show annealing proposals and decisions, minimax evaluations and
   propagated scores, alpha-beta cutoffs and skipped branches, nearest-neighbor
-  distances, and genetic-algorithm fitness. Train a scikit-learn decision tree
-  from labeled 2D points and inspect its Graphviz visualization, depth, leaves,
-  training accuracy, and per-node Gini calculations. Run K-means clustering on
+  distances, and genetic-algorithm fitness. Train a decision tree from labeled
+  2D points using either Gini impurity or entropy, and inspect its Graphviz
+  visualization, depth, leaves, training accuracy, and per-node split
+  calculations. Run exact inference on a discrete Bayesian network and inspect
+  how sprinkler and wet-grass evidence changes the probability of rain. Run
+  K-means clustering on
   editable 2D points and step through assignments, centroid positions, and
   inertia. The belief-state view illustrates prediction and observation updates
   for a hidden weather state. The graph-search view also
