@@ -4,8 +4,10 @@ from api import app as flask_app
 from algorithms import trainDecisionTreeClassifier
 from visualization import (
     ARRAY_SEARCH_ALGORITHMS,
+    bayesian_network_source,
     belief_state_chart,
     decision_tree_gini_details,
+    decision_tree_impurity_details,
     decision_tree_source,
     kmeans_trace,
     minimum_spanning_tree,
@@ -198,6 +200,40 @@ class AlgorithmTraceTests(unittest.TestCase):
         self.assertEqual(details[0]["Gini calculation"], "1 - (3/5)² - (2/5)² = 0.480")
         self.assertEqual(details[0]["Weighted child Gini"], 0.267)
         self.assertEqual(details[0]["Gini gain"], 0.213)
+
+    def test_decision_tree_entropy_details_show_entropy_and_information_gain(self):
+        classifier = trainDecisionTreeClassifier(
+            [[1, 1], [2, 1], [4, 4], [5, 4]],
+            ["red", "red", "blue", "blue"],
+            max_depth=2,
+            criterion="entropy",
+        )
+
+        details = decision_tree_impurity_details(classifier)
+
+        self.assertEqual(details[0]["Entropy"], 1.0)
+        self.assertEqual(details[0]["Weighted child entropy"], 0.0)
+        self.assertEqual(details[0]["Information gain"], 1.0)
+        self.assertIn("log₂", details[0]["Entropy calculation"])
+
+    def test_bayesian_network_source_shows_conditional_dependencies(self):
+        from algorithms import BayesianNetwork
+
+        network = BayesianNetwork({
+            "Rain": {"parents": (), "cpt": {(): {"Yes": 0.2, "No": 0.8}}},
+            "Wet grass": {
+                "parents": ("Rain",),
+                "cpt": {
+                    ("Yes",): {"Yes": 0.9, "No": 0.1},
+                    ("No",): {"Yes": 0.1, "No": 0.9},
+                },
+            },
+        })
+
+        source = bayesian_network_source(network)
+
+        self.assertIn("digraph BayesianNetwork", source)
+        self.assertIn('"Rain" -> "Wet grass"', source)
 
     def test_sorting_traces_end_with_sorted_values(self):
         for algorithm in (

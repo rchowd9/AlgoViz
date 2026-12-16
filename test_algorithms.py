@@ -2,6 +2,7 @@ import unittest
 from unittest.mock import patch
 
 from algorithms import (
+    BayesianNetwork,
     DBSCAN,
     DecisionTree,
     LightGBM,
@@ -40,6 +41,47 @@ class IntegerState:
 
 
 class AdditionalAlgorithmTests(unittest.TestCase):
+    def test_bayesian_network_exact_inference_updates_rain_probability(self):
+        network = BayesianNetwork({
+            "Rain": {"parents": (), "cpt": {(): {"Yes": 0.2, "No": 0.8}}},
+            "Sprinkler": {
+                "parents": ("Rain",),
+                "cpt": {
+                    ("Yes",): {"Yes": 0.01, "No": 0.99},
+                    ("No",): {"Yes": 0.4, "No": 0.6},
+                },
+            },
+            "Wet grass": {
+                "parents": ("Rain", "Sprinkler"),
+                "cpt": {
+                    ("Yes", "Yes"): {"Yes": 0.99, "No": 0.01},
+                    ("Yes", "No"): {"Yes": 0.8, "No": 0.2},
+                    ("No", "Yes"): {"Yes": 0.9, "No": 0.1},
+                    ("No", "No"): {"Yes": 0.0, "No": 1.0},
+                },
+            },
+        })
+
+        posterior = network.query("Rain", {"Wet grass": "Yes"})
+
+        self.assertAlmostEqual(posterior["Yes"], 0.3578, places=4)
+        self.assertAlmostEqual(sum(posterior.values()), 1.0)
+
+    def test_bayesian_network_rejects_impossible_evidence(self):
+        network = BayesianNetwork({
+            "Rain": {"parents": (), "cpt": {(): {"Yes": 0.2, "No": 0.8}}},
+            "Wet grass": {
+                "parents": ("Rain",),
+                "cpt": {
+                    ("Yes",): {"Yes": 1.0, "No": 0.0},
+                    ("No",): {"Yes": 1.0, "No": 0.0},
+                },
+            },
+        })
+
+        with self.assertRaisesRegex(ValueError, "zero probability"):
+            network.query("Rain", {"Wet grass": "No"})
+
     def test_belief_state_update_predicts_merges_and_normalizes(self):
         prior = {"sun": 0.6, "rain": 0.4}
         trace = []
@@ -312,6 +354,15 @@ class AdditionalAlgorithmTests(unittest.TestCase):
         self.assertEqual(classifier.get_depth(), 1)
         self.assertEqual(classifier.get_n_leaves(), 2)
         self.assertEqual(classifier.score([[1, 1], [5, 4]], ["red", "blue"]), 1.0)
+
+    def test_decision_tree_can_split_using_entropy(self):
+        classifier = DecisionTree(max_depth=2, criterion="entropy").fit(
+            [[1, 1], [2, 1], [4, 4], [5, 4]],
+            ["red", "red", "blue", "blue"],
+        )
+
+        self.assertEqual(classifier.criterion, "entropy")
+        self.assertEqual(classifier.get_depth(), 1)
 
     def test_clustering_algorithms_separate_two_clear_groups(self):
         points = [[0, 0], [0, 1], [10, 10], [10, 11]]
