@@ -1371,6 +1371,22 @@ with more_algorithms_tab:
             },
         })
         st.graphviz_chart(bayesian_network_source(network), width="stretch")
+        cpt_rows = [
+            {
+                "Variable": variable,
+                "Given": ", ".join(
+                    f"{parent} = {value}"
+                    for parent, value in zip(network.parents[variable], parent_values)
+                ) or "None",
+                "State": state,
+                "Probability": probability,
+            }
+            for variable, conditional_rows in network.nodes.items()
+            for parent_values, distribution in conditional_rows.items()
+            for state, probability in distribution.items()
+        ]
+        st.caption("Conditional probability tables (CPTs)")
+        st.dataframe(cpt_rows, hide_index=True, use_container_width=True)
 
         with st.form("bayesian-network-controls"):
             first, second = st.columns(2)

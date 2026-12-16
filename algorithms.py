@@ -701,7 +701,11 @@ class BayesianNetwork:
                 raise ValueError(f"Definition for {variable} must be a dictionary.")
             parents = definition.get("parents", ())
             cpt = definition.get("cpt")
-            if not isinstance(parents, (list, tuple)) or len(set(parents)) != len(parents):
+            if (
+                not isinstance(parents, (list, tuple))
+                or any(not isinstance(parent, str) or not parent for parent in parents)
+                or len(set(parents)) != len(parents)
+            ):
                 raise ValueError(f"Parents for {variable} must be a sequence without duplicates.")
             if any(parent not in self.parents for parent in parents):
                 raise ValueError(f"Parents of {variable} must appear earlier in topological order.")
@@ -952,7 +956,7 @@ class DecisionTree:
             isinstance(max_depth, bool) or not isinstance(max_depth, int) or max_depth < 0
         ):
             raise ValueError("Maximum depth must be a non-negative integer.")
-        if criterion not in {"gini", "entropy"}:
+        if not isinstance(criterion, str) or criterion not in {"gini", "entropy"}:
             raise ValueError("Criterion must be either 'gini' or 'entropy'.")
         self.max_depth = max_depth
         self.criterion = criterion

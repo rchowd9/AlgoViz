@@ -277,7 +277,7 @@ def decision_tree_source(classifier, feature_names):
 
 def decision_tree_impurity_details(classifier, criterion=None):
     criterion = classifier.criterion if criterion is None else criterion
-    if criterion not in {"gini", "entropy"}:
+    if not isinstance(criterion, str) or criterion not in {"gini", "entropy"}:
         raise ValueError("Criterion must be either 'gini' or 'entropy'.")
     classes = [str(label) for label in classifier.classes_]
     metric = "Gini" if criterion == "gini" else "Entropy"
