@@ -2,6 +2,7 @@ import random
 import math
 import numbers
 from collections import Counter
+from itertools import product
 
 import numpy as np
 
@@ -682,6 +683,96 @@ def beliefStateUpdate(prior_belief, observation, transition_model, observation_m
         )
     return result
 
+
+class BayesianNetwork:
+    """A discrete Bayesian network with exact inference by enumeration."""
+
+    def __init__(self, nodes):
+        if not isinstance(nodes, dict) or not nodes:
+            raise ValueError("A Bayesian network must contain at least one node.")
+
+        self.nodes = {}
+        self.parents = {}
+        self.states = {}
+        for variable, definition in nodes.items():
+            if not isinstance(variable, str) or not variable:
+                raise ValueError("Bayesian network variable names must be non-empty strings.")
+            if not isinstance(definition, dict):
+                raise ValueError(f"Definition for {variable} must be a dictionary.")
+            parents = definition.get("parents", ())
+            cpt = definition.get("cpt")
+            if not isinstance(parents, (list, tuple)) or len(set(parents)) != len(parents):
+                raise ValueError(f"Parents for {variable} must be a sequence without duplicates.")
+            if any(parent not in self.parents for parent in parents):
+                raise ValueError(f"Parents of {variable} must appear earlier in topological order.")
+            if not isinstance(cpt, dict) or not cpt:
+                raise ValueError(f"Conditional probability table for {variable} must not be empty.")
+
+            expected_parent_rows = set(product(*(self.states[parent] for parent in parents)))
+            if not parents:
+                expected_parent_rows = {()}
+            if set(cpt) != expected_parent_rows:
+                raise ValueError(
+                    f"Conditional probability table for {variable} must contain every parent-value combination."
+                )
+
+            first_distribution = next(iter(cpt.values()))
+            if not isinstance(first_distribution, dict) or not first_distribution:
+                raise ValueError(f"Each probability row for {variable} must be a non-empty dictionary.")
+            states = tuple(first_distribution)
+            for parent_values, distribution in cpt.items():
+                if not isinstance(parent_values, tuple) or len(parent_values) != len(parents):
+                    raise ValueError(f"Parent-value keys for {variable} must be tuples matching its parents.")
+                if not isinstance(distribution, dict) or set(distribution) != set(states):
+                    raise ValueError(f"Every probability row for {variable} must use the same states.")
+                probabilities = list(distribution.values())
+                if any(
+                    isinstance(probability, bool)
+                    or not isinstance(probability, numbers.Real)
+                    or not math.isfinite(probability)
+                    or not 0 <= probability <= 1
+                    for probability in probabilities
+                ):
+                    raise ValueError(f"Probabilities for {variable} must be finite values between 0 and 1.")
+                if not math.isclose(sum(probabilities), 1.0, rel_tol=1e-9, abs_tol=1e-9):
+                    raise ValueError(f"Probabilities for each {variable} row must sum to 1.")
+
+            self.nodes[variable] = cpt
+            self.parents[variable] = tuple(parents)
+            self.states[variable] = states
+
+    def query(self, variable, evidence=None):
+        """Return the posterior distribution for a variable given observed values."""
+        if variable not in self.nodes:
+            raise ValueError(f"Unknown query variable: {variable}.")
+        if evidence is None:
+            evidence = {}
+        if not isinstance(evidence, dict):
+            raise ValueError("Evidence must be a dictionary of variable-value pairs.")
+        for observed_variable, observed_value in evidence.items():
+            if observed_variable not in self.nodes:
+                raise ValueError(f"Unknown evidence variable: {observed_variable}.")
+            if observed_value not in self.states[observed_variable]:
+                raise ValueError(f"Unknown state for evidence variable {observed_variable}: {observed_value}.")
+
+        probabilities = dict.fromkeys(self.states[variable], 0.0)
+        variables = tuple(self.nodes)
+        for values in product(*(self.states[name] for name in variables)):
+            assignment = dict(zip(variables, values))
+            if any(assignment[name] != value for name, value in evidence.items()):
+                continue
+            joint_probability = 1.0
+            for name in variables:
+                parent_values = tuple(assignment[parent] for parent in self.parents[name])
+                joint_probability *= self.nodes[name][parent_values][assignment[name]]
+            probabilities[assignment[variable]] += joint_probability
+
+        normalizer = sum(probabilities.values())
+        if normalizer <= 0:
+            raise ValueError("The evidence has zero probability under this Bayesian network.")
+        return {state: probability / normalizer for state, probability in probabilities.items()}
+
+
 def kNearestNeighbors(data, query_point, k, trace=None):
     """
     Implements the k-Nearest Neighbors algorithm.
@@ -856,12 +947,15 @@ def bagging(data, labels, base_learner, n_estimators):
 class DecisionTree:
     """A small classification tree used by the RandomForest implementation."""
 
-    def __init__(self, max_depth=None):
+    def __init__(self, max_depth=None, criterion="gini"):
         if max_depth is not None and (
             isinstance(max_depth, bool) or not isinstance(max_depth, int) or max_depth < 0
         ):
             raise ValueError("Maximum depth must be a non-negative integer.")
+        if criterion not in {"gini", "entropy"}:
+            raise ValueError("Criterion must be either 'gini' or 'entropy'.")
         self.max_depth = max_depth
+        self.criterion = criterion
         self.tree = None
         self.classes_ = []
 
@@ -869,21 +963,26 @@ class DecisionTree:
         rows, labels = _validated_training_data(X, y)
         self.classes_ = sorted(set(labels), key=str)
 
+        def impurity(counts, sample_count):
+            probabilities = [count / sample_count for count in counts.values()]
+            if self.criterion == "entropy":
+                return -sum(probability * math.log2(probability) for probability in probabilities)
+            return 1 - sum(probability ** 2 for probability in probabilities)
+
         def build(indices, depth):
             counts = {}
             for index in indices:
                 counts[labels[index]] = counts.get(labels[index], 0) + 1
             majority = _majority_label([labels[index] for index in indices])
-            impurity = 1 - sum((count / len(indices)) ** 2 for count in counts.values())
             node_data = {
                 "samples": len(indices),
                 "counts": counts,
-                "impurity": impurity,
+                "impurity": impurity(counts, len(indices)),
             }
             if len(counts) == 1 or (self.max_depth is not None and depth >= self.max_depth):
                 return dict(node_data, value=majority)
 
-            parent_impurity = impurity
+            parent_impurity = node_data["impurity"]
             best_gain, best_split = 0, None
             for feature in range(len(rows[0])):
                 try:
@@ -896,15 +995,15 @@ class DecisionTree:
                     right = [i for i in indices if float(rows[i][feature]) > threshold]
                     if not left or not right:
                         continue
-                    impurity = 0
+                    weighted_impurity = 0
                     for subset in (left, right):
                         subset_counts = {}
                         for index in subset:
                             subset_counts[labels[index]] = subset_counts.get(labels[index], 0) + 1
-                        impurity += len(subset) / len(indices) * (
-                            1 - sum((count / len(subset)) ** 2 for count in subset_counts.values())
+                        weighted_impurity += len(subset) / len(indices) * impurity(
+                            subset_counts, len(subset)
                         )
-                    gain = parent_impurity - impurity
+                    gain = parent_impurity - weighted_impurity
                     if gain > best_gain:
                         best_gain, best_split = gain, (feature, threshold, left, right)
 
@@ -964,9 +1063,9 @@ class DecisionTree:
         return sum(prediction == target for prediction, target in zip(predictions, targets)) / len(targets)
 
 
-def trainDecisionTreeClassifier(data, labels, max_depth=3):
-    """Train a classification tree using Gini impurity and numeric splits."""
-    return DecisionTree(max_depth=max_depth).fit(data, labels)
+def trainDecisionTreeClassifier(data, labels, max_depth=3, criterion="gini"):
+    """Train a classification tree using Gini impurity or entropy and numeric splits."""
+    return DecisionTree(max_depth=max_depth, criterion=criterion).fit(data, labels)
 
 
 class RandomForest:
