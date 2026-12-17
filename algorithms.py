@@ -151,7 +151,28 @@ def miniMaxAlgorithm(state, depth, maximizing_player, evaluate_function, trace=N
 
     return search(state, depth, maximizing_player, ())
 
-def bcu
+def bcu_exact_quadratic(A, b, x0, block_sizes, max_iter=100, tol=1e-6):
+    """
+    A: block-diagonal + coupling matrix (shape: (n_vars, n_vars))
+    b: RHS vector
+    x0: initial guess
+    block_sizes: list of block sizes
+    """
+    x = np.array(x0).reshape(-1)
+    n_vars = x.shape[0]
+    block_size = np.array(block_sizes)
+    for it in range(max_iter):
+        x_old = x.copy()
+        for k, size in enumerate(block_size):
+            # Gradient of f w.r.t block k
+            grad_block = A @ x - b
+            # Exact step (for quadratic: x_k = x_k - (H_k)^{-1} grad_block)
+            # Here we use a simple gradient descent step for demonstration
+            step = -grad_block[:size] / (block_size[k] * 0.1)  # placeholder
+            x[k*size:(k+1)*size] += step
+        if np.linalg.norm(x - x_old) < tol:
+            break
+    return x
 
 def aprioriAlgorithm(transactions, min_support=0.5):
     """
