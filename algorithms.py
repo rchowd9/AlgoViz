@@ -151,6 +151,8 @@ def miniMaxAlgorithm(state, depth, maximizing_player, evaluate_function, trace=N
 
     return search(state, depth, maximizing_player, ())
 
+def aprioriAlgorithm():
+
 
 def expectimax(state, depth, maximizing_player, evaluate_function, chance_probabilities=None, trace=None):
     """
