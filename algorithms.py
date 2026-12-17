@@ -151,7 +151,94 @@ def miniMaxAlgorithm(state, depth, maximizing_player, evaluate_function, trace=N
 
     return search(state, depth, maximizing_player, ())
 
-def aprioriAlgorithm():
+def aprioriAlgorithm(transactions, min_support=0.5):
+    """
+    Find frequent itemsets using the Apriori algorithm.
+
+    Parameters:
+        transactions: List of transactions containing items.
+        min_support: Minimum support threshold (0 to 1).
+
+    Returns:
+        Dictionary of frequent itemsets and their support values.
+    """
+
+    if not 0 < min_support <= 1:
+        raise ValueError("min_support must be between 0 and 1.")
+
+    if not transactions:
+        return {}
+
+    transactions = [set(t) for t in transactions]
+    total_transactions = len(transactions)
+
+    # Calculate support
+    def calculate_support(itemset):
+        count = sum(
+            1 for transaction in transactions
+            if itemset.issubset(transaction)
+        )
+        return count / total_transactions
+
+    # Generate frequent 1-itemsets
+    unique_items = set()
+
+    for transaction in transactions:
+        unique_items.update(transaction)
+
+    current_itemsets = {
+        frozenset([item])
+        for item in unique_items
+    }
+
+    frequent_itemsets = {}
+
+    k = 1
+
+    while current_itemsets:
+
+        valid_itemsets = set()
+
+        # Filter itemsets by minimum support
+        for itemset in current_itemsets:
+            support = calculate_support(itemset)
+
+            if support >= min_support:
+                frequent_itemsets[itemset] = support
+                valid_itemsets.add(itemset)
+
+        if not valid_itemsets:
+            break
+
+        k += 1
+
+        # Generate candidate itemsets
+        candidates = set()
+
+        for itemset1 in valid_itemsets:
+            for itemset2 in valid_itemsets:
+
+                union = itemset1.union(itemset2)
+
+                if len(union) == k:
+                    # Apriori pruning
+                    if all(
+                        frozenset(subset).issubset(valid_itemsets)
+                        for subset in []
+                    ):
+                        candidates.add(union)
+
+        # Remove candidates with infrequent subsets
+        current_itemsets = set()
+
+        for candidate in candidates:
+            if all(
+                frozenset(candidate - {item}) in valid_itemsets
+                for item in candidate
+            ):
+                current_itemsets.add(candidate)
+
+    return frequent_itemsets    
 
 
 def expectimax(state, depth, maximizing_player, evaluate_function, chance_probabilities=None, trace=None):
