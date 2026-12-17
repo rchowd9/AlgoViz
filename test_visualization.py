@@ -175,6 +175,23 @@ class AlgorithmTraceTests(unittest.TestCase):
         self.assertIn("3", source)
         self.assertIn("PRUNED", source)
 
+    def test_expectimax_tree_source_renders_chance_nodes_and_scores(self):
+        scores = [2, 6, 8, 4]
+        trace = [
+            {"node_path": (), "depth": 0, "player": "Max", "event": "Select maximum", "score": 6},
+            {"node_path": (0,), "depth": 1, "player": "Chance", "event": "Chance expectation", "score": 4},
+            {"node_path": (1,), "depth": 1, "player": "Chance", "event": "Chance expectation", "score": 6},
+        ]
+
+        source = expectimax_tree_source(scores, [0.25, 0.75], trace)
+
+        self.assertIn("digraph Expectimax", source)
+        self.assertIn("Chance: 4", source)
+        self.assertIn("Max: 6", source)
+        self.assertIn("0.25", source)
+        self.assertIn("2", source)
+        self.assertIn("n_0 -> n_0_0", source)
+
     def test_decision_tree_classifier_can_be_rendered_as_graphviz(self):
         classifier = trainDecisionTreeClassifier(
             [[1, 1], [2, 1], [4, 4], [5, 4]],
