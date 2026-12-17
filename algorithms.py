@@ -151,6 +151,8 @@ def miniMaxAlgorithm(state, depth, maximizing_player, evaluate_function, trace=N
 
     return search(state, depth, maximizing_player, ())
 
+def bcu
+
 def aprioriAlgorithm(transactions, min_support=0.5):
     """
     Find frequent itemsets using the Apriori algorithm.
