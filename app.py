@@ -955,7 +955,7 @@ with more_algorithms_tab:
             score = expectimax_result["score"]
             trace = expectimax_result["trace"]
             st.metric("Expectimax score", f"{score:.3f}")
-            st.caption("The two chance branches are averaged, then the root chooses the larger expected value.")
+            st.caption("Each chance branch is averaged over its outcome probabilities, then the root chooses the larger expected value.")
             st.subheader("Expectimax game tree")
             st.graphviz_chart(
                 expectimax_tree_source(

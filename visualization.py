@@ -305,11 +305,17 @@ def expectimax_tree_source(scores, chance_probabilities=None, trace=None):
     root = "n"
     for branch in (0, 1):
         chance_id = f"n_{branch}"
-        probability = probabilities[branch]
-        lines.append(
-            f"  {root} -> {chance_id} "
-            f"[label={quote(f'{probability:.3g}')}, color={quote('#2f855a') }];"
-        )
+        if len(scores) == 4:
+            lines.append(
+                f"  {root} -> {chance_id} "
+                f"[label={quote('maximize') }];"
+            )
+        else:
+            probability = probabilities[branch]
+            lines.append(
+                f"  {root} -> {chance_id} "
+                f"[label={quote(f'{probability:.3g}')}, color={quote('#2f855a') }];"
+            )
 
         if len(scores) == 4:
             for outcome in (0, 1):
