@@ -9,6 +9,7 @@ from visualization import (
     decision_tree_gini_details,
     decision_tree_impurity_details,
     decision_tree_source,
+    expectimax_tree_source,
     kmeans_trace,
     minimum_spanning_tree,
     minimum_spanning_tree_source,

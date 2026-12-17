@@ -35,6 +35,7 @@ from visualization import (
     minimum_spanning_tree,
     minimum_spanning_tree_source,
     minimax_tree_source,
+    expectimax_tree_source,
     neural_network_source,
     parse_graph,
     search_array,
@@ -942,8 +943,44 @@ with more_algorithms_tab:
                 chance_probabilities=[chance_left, 1 - chance_left],
                 trace=trace,
             )
+            leaf_scores = [left_score, left_score_2, right_score, right_score_2]
+            st.session_state["expectimax_result"] = {
+                "score": score,
+                "trace": trace,
+                "leaf_scores": leaf_scores,
+                "probabilities": [chance_left, 1 - chance_left],
+            }
+        expectimax_result = st.session_state.get("expectimax_result")
+        if expectimax_result:
+            score = expectimax_result["score"]
+            trace = expectimax_result["trace"]
             st.metric("Expectimax score", f"{score:.3f}")
             st.caption("The two chance branches are averaged, then the root chooses the larger expected value.")
+            st.subheader("Expectimax game tree")
+            st.graphviz_chart(
+                expectimax_tree_source(
+                    expectimax_result["leaf_scores"],
+                    expectimax_result["probabilities"],
+                    trace,
+                ),
+                width="stretch",
+            )
+            step_number = st.slider(
+                "Expectimax step",
+                0,
+                len(trace) - 1,
+                len(trace) - 1,
+                key="expectimax_trace_step",
+            )
+            step = trace[step_number]
+            node_name = "Root" if not step["node_path"] else "Root → " + " → ".join(
+                "Left" if child_index == 0 else "Right"
+                for child_index in step["node_path"]
+            )
+            st.caption(
+                f"Step {step_number + 1} of {len(trace)} — "
+                f"{step['event']} at {node_name}: score {step['score']:g}."
+            )
             st.dataframe(
                 [
                     {

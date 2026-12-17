@@ -231,6 +231,110 @@ def minimax_tree_source(scores, minimax_trace=None, alpha_beta_trace=None):
     return "\n".join(lines)
 
 
+def expectimax_tree_source(scores, chance_probabilities=None, trace=None):
+    if len(scores) not in (4, 8):
+        raise ValueError("The expectimax tree requires exactly four or eight terminal scores.")
+
+    probabilities = list(chance_probabilities or [0.5, 0.5])
+    if len(probabilities) != 2:
+        raise ValueError("Exactly two chance probabilities are required.")
+    if any(probability < 0 for probability in probabilities):
+        raise ValueError("Chance probabilities must be non-negative.")
+    total = sum(probabilities)
+    if total <= 0:
+        raise ValueError("Chance probabilities must have a positive sum.")
+    probabilities = [probability / total for probability in probabilities]
+
+    values = {}
+    for step in trace or []:
+        values[step["node_path"]] = step["score"]
+
+    lines = [
+        "digraph Expectimax {",
+        '  graph [rankdir=TB, bgcolor="transparent"];',
+        '  node [shape=box, style="filled, rounded", fontname="Helvetica"];',
+    ]
+
+    def quote(value):
+        return json.dumps(str(value))
+
+    def visit(path, depth, label):
+        node_id = "n" if not path else "n" + "_".join(str(index) for index in path)
+        if depth == 3:
+            leaf_index = sum(index << (2 - position) for position, index in enumerate(path))
+            fill = "#fbe7b2"
+            text = f"{label}\\n{scores[leaf_index]}"
+        elif len(scores) == 4 and depth == 2:
+            leaf_index = (path[0] * 2) + path[1]
+            fill = "#fbe7b2"
+            text = f"{label}\\n{scores[leaf_index]}"
+        else:
+            score = values.get(path)
+            if depth == 0:
+                player = "Max"
+                fill = "#e8eef7"
+            elif depth == 1:
+                player = "Chance"
+                fill = "#dff1df"
+            else:
+                player = "Max"
+                fill = "#e8eef7"
+            text = f"{label}\\n{player}" + (f": {score:g}" if isinstance(score, (int, float)) else "")
+
+        lines.append(f"  {node_id} [label={quote(text)}, fillcolor={quote(fill)}];")
+
+    visit((), 0, "Root")
+
+    if len(scores) == 4:
+        for branch in (0, 1):
+            visit((branch,), 1, "Left" if branch == 0 else "Right")
+            for outcome in (0, 1):
+                visit((branch, outcome), 2, "Left outcome" if outcome == 0 else "Right outcome")
+    else:
+        for chance_branch in (0, 1):
+            visit((chance_branch,), 1, "Left" if chance_branch == 0 else "Right")
+            for max_branch in (0, 1):
+                visit((chance_branch, max_branch), 2, "Left" if max_branch == 0 else "Right")
+                for outcome in (0, 1):
+                    visit(
+                        (chance_branch, max_branch, outcome),
+                        3,
+                        "Left outcome" if outcome == 0 else "Right outcome",
+                    )
+
+    root = "n"
+    for branch in (0, 1):
+        chance_id = f"n_{branch}"
+        probability = probabilities[branch]
+        lines.append(
+            f"  {root} -> {chance_id} "
+            f"[label={quote(f'{probability:.3g}')}, color={quote('#2f855a') }];"
+        )
+
+        if len(scores) == 4:
+            for outcome in (0, 1):
+                outcome_id = f"n_{branch}_{outcome}"
+                outcome_probability = probabilities[outcome]
+                lines.append(
+                    f"  {chance_id} -> {outcome_id} "
+                    f"[label={quote(f'{outcome_probability:.3g}')}, color={quote('#2f855a') }];"
+                )
+        else:
+            for max_branch in (0, 1):
+                max_id = f"n_{branch}_{max_branch}"
+                lines.append(f"  {chance_id} -> {max_id} [label={quote('choice')}];")
+                for outcome in (0, 1):
+                    outcome_id = f"n_{branch}_{max_branch}_{outcome}"
+                    outcome_probability = probabilities[outcome]
+                    lines.append(
+                        f"  {max_id} -> {outcome_id} "
+                        f"[label={quote(f'{outcome_probability:.3g}')}, color={quote('#2f855a') }];"
+                    )
+
+    lines.append("}")
+    return "\n".join(lines)
+
+
 def decision_tree_source(classifier, feature_names):
     if classifier.tree is None:
         raise ValueError("The decision tree must be fitted before it can be visualized.")
