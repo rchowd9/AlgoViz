@@ -32,6 +32,60 @@ ARRAY_SEARCH_ALGORITHMS = (
 )
 
 
+ALGORITHM_COMPLEXITIES = {
+    "Breadth-first search": ("O(V + E)", "O(V)"),
+    "Depth-first search": ("O(V + E)", "O(V)"),
+    "Uniform-cost search": ("O((V + E) log V)", "O(V)"),
+    "Greedy best-first search": ("O(b^d)", "O(b^d)"),
+    "A* search": ("O(b^d)", "O(b^d)"),
+    "Depth-limited search": ("O(b^l)", "O(l)"),
+    "Iterative deepening search": ("O(b^d)", "O(d)"),
+    "Iterative deepening A* search": ("O(b^d)", "O(d)"),
+    "Bidirectional search": ("O(b^(d/2))", "O(b^(d/2))"),
+    "Minimum spanning tree": ("O(E log V)", "O(V)"),
+    "Linear search": ("O(n)", "O(1)"),
+    "Binary search": ("O(log n)", "O(1)"),
+    "Ternary search": ("O(log n)", "O(1)"),
+    "Fibonacci search": ("O(log n)", "O(1)"),
+    "Bubble sort": ("O(n^2) average/worst", "O(1)"),
+    "Insertion sort": ("O(n^2) average/worst", "O(1)"),
+    "Selection sort": ("O(n^2)", "O(1)"),
+    "Merge sort": ("O(n log n)", "O(n)"),
+    "Shell sort": ("O(n^2) worst; O(n log^2 n) common", "O(1)"),
+    "Heap sort": ("O(n log n)", "O(1)"),
+    "Counting sort": ("O(n + k)", "O(k)"),
+    "Radix sort": ("O(d(n + b))", "O(n + b)"),
+    "Pigeonhole sort": ("O(n + k)", "O(n + k)"),
+    "Bucket sort": ("O(n^2) worst; O(n + k) average", "O(n + k)"),
+    "Binary GCD": ("O(log(a) + log(b))", "O(1)"),
+    "Gradient descent": ("O(i d)", "O(d)"),
+    "Hill climbing": ("O(i)", "O(1)"),
+    "Bellman-Ford": ("O(VE)", "O(V)"),
+    "Dijkstra": ("O((V + E) log V)", "O(V)"),
+    "Simulated annealing": ("O(i)", "O(1)"),
+    "Minimax": ("O(b^d)", "O(d)"),
+    "Alpha-beta pruning": ("O(b^d) worst; O(b^(d/2)) best", "O(d)"),
+    "Expectimax": ("O(b^d)", "O(d)"),
+    "Nearest neighbors": ("O(nd)", "O(nd)"),
+    "Decision tree": ("O(n d^2 log n) training", "O(nodes)"),
+    "K-means": ("O(i n k d)", "O(nk + kd)"),
+    "LightGBM": ("O(t n log n)", "O(n + t)"),
+    "Genetic algorithm": ("O(g p l)", "O(p l)"),
+    "Local beam search": ("O(i b d)", "O(b d)"),
+    "Belief state": ("O(|S|^2)", "O(|S|)"),
+    "Bayesian network": ("O(2^n) exact inference worst", "O(2^n)"),
+    "TensorFlow regression": ("O(e n w)", "O(w + b)"),
+}
+
+
+def get_algorithm_complexity(name):
+    """Return (time complexity, space complexity) for a named algorithm."""
+    try:
+        return ALGORITHM_COMPLEXITIES[name]
+    except KeyError as error:
+        raise KeyError(f"No complexity information is available for {name}.") from error
+
+
 def belief_state_chart(prior_belief, update_step):
     states = list(
         dict.fromkeys(
