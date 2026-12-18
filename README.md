@@ -41,6 +41,16 @@ strategies. The Streamlit UI includes:
   only when training is requested.
 - **Flask JSON API:** run graph searches from another application or script.
 
+## Complexity information
+
+The visual interface shows the time and auxiliary space complexity for the
+selected graph search, array search, sorting, optimization, game-search, and
+machine-learning algorithm. The values use standard asymptotic notation:
+`n` is the input size, `V` and `E` are graph vertices and edges, `b` is the
+branching factor, `d` is search depth, and `k` is the number of clusters or
+sorting buckets. Heuristic-search, randomized, and implementation-dependent
+values describe their usual or worst-case behavior as applicable.
+
 ## Run the Streamlit app
 
 ```bash
