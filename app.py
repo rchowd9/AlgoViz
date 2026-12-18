@@ -1137,6 +1137,7 @@ with more_algorithms_tab:
 
     with kmeans_tab:
         st.write("Group two-dimensional points into clusters and inspect each centroid update.")
+        show_complexity("K-means")
         with st.form("kmeans-controls"):
             kmeans_text = st.text_area(
                 "Points (x, y)",
@@ -1241,6 +1242,7 @@ with more_algorithms_tab:
             "Maximize the number of 1s in a binary string. Selection, crossover, "
             "and mutation evolve a population toward the all-ones solution."
         )
+        show_complexity("Genetic algorithm")
         with st.form("genetic-algorithm-controls"):
             first, second = st.columns(2)
             genome_length = first.slider("Bit-string length", 4, 64, 16, key="genome_length")
@@ -1301,6 +1303,7 @@ with more_algorithms_tab:
             "Keep only the strongest K frontier states at each step to explore a broader search space "
             "without fully expanding every candidate."
         )
+        show_complexity("Local beam search")
         first, second = st.columns(2)
         beam_start = first.selectbox("Start node", list(weighted_graph), key="beam_start_node")
         beam_width = second.slider("Beam width", 1, 5, 2, key="beam_width")
