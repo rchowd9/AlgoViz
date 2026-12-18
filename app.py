@@ -466,6 +466,7 @@ with algorithms_tab:
     gcd_tab, gradient_tab = st.tabs(["Binary GCD", "Gradient descent"])
     with gcd_tab:
         st.write("Compute the greatest common divisor using Stein's binary GCD algorithm.")
+        show_complexity("Binary GCD")
         first, second = st.columns(2)
         gcd_a = first.number_input("First integer", value=48, step=1, key="gcd_a")
         gcd_b = second.number_input("Second integer", value=18, step=1, key="gcd_b")
@@ -475,6 +476,7 @@ with algorithms_tab:
 
     with gradient_tab:
         st.write("Minimize `f(x) = (x - 3)²` with gradient `2(x - 3)`.")
+        show_complexity("Gradient descent")
         initial_point = st.number_input("Starting point", value=-8.0, key="gradient_start")
         learning_rate = st.slider("Learning rate", 0.01, 0.5, 0.1, key="gradient_rate")
         iterations = st.slider("Iterations", 1, 100, 25, key="gradient_iterations")
@@ -546,6 +548,7 @@ with algorithms_tab:
 with optimization_tab:
     st.subheader("Hill climbing on a simple objective")
     st.write("The search maximizes `f(x) = -(x - 3)² + 9` by moving to a better neighboring integer.")
+    show_complexity("Hill climbing")
     initial = st.slider("Starting position", -10, 10, -8)
     if st.button("Run hill climbing", type="primary"):
         st.session_state["hill_climb_path"] = hill_climb_trace(initial)
@@ -581,6 +584,7 @@ with more_algorithms_tab:
 
     with bellman_tab:
         st.write("Find shortest paths from a source, including graphs with negative edge weights.")
+        show_complexity("Bellman-Ford")
         with st.form("bellman-ford-controls"):
             bellman_nodes_text = st.text_input(
                 "Node names",
@@ -723,6 +727,7 @@ with more_algorithms_tab:
 
     with dijkstra_tab:
         st.write("Find the shortest distance from a start node using the weighted graph above.")
+        show_complexity("Dijkstra")
         dijkstra_start = st.selectbox("Start node", list(weighted_graph), key="dijkstra_start")
         if st.button("Run Dijkstra", type="primary"):
             distances = dict(dijikstra(weighted_graph, dijkstra_start))
@@ -741,6 +746,7 @@ with more_algorithms_tab:
             "Maximize `f(x) = -(x - 3)² + 9`. Unlike hill climbing, simulated annealing "
             "can accept a worse move while the temperature is high."
         )
+        show_complexity("Simulated annealing")
         annealing_start = st.slider("Starting position", -10, 10, -8, key="annealing_start")
         first, second = st.columns(2)
         temperature = first.slider("Initial temperature", 2, 100, 25, key="annealing_temperature")
