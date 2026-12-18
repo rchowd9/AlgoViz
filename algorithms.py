@@ -6,10 +6,7 @@ from itertools import product
 
 import numpy as np
 
-from fp_growth import find_frequent_itemsets
 
-for itemset in find_frequent_itemsets(transactions, minsup=2):
-    print(itemset)
 
 def geneticAlgorithm(population, fitness_function, generations, mutation_rate, trace=None):
     """
