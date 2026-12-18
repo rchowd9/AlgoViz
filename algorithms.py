@@ -1,8 +1,8 @@
 import random
 import math
 import numbers
-from collections import Counter
-from itertools import product
+from collections import Counter, defaultdict
+from itertools import product, combinations
 
 import numpy as np
 
@@ -103,6 +103,8 @@ def geneticAlgorithm(population, fitness_function, generations, mutation_rate, t
         record_generation(generation, population, fitness_scores)
 
     return best_individual
+
+
 
 def miniMaxAlgorithm(state, depth, maximizing_player, evaluate_function, trace=None):
     """
