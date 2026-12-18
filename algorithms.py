@@ -701,6 +701,54 @@ def dijikstra(graph, start):
 
     return result
 
+
+def random_walk(graph, start, steps, trace=None):
+    """
+    Sample a uniform random walk through an adjacency-list graph.
+
+    Returns the visited nodes, including start. A walk stops early if it
+    reaches a node with no outgoing neighbors.
+    """
+    if not isinstance(graph, Mapping):
+        raise ValueError("Graph must be a mapping of nodes to neighbors.")
+    if start not in graph:
+        raise ValueError("Start node must exist in the graph.")
+    if isinstance(steps, bool) or not isinstance(steps, int) or steps < 0:
+        raise ValueError("Steps must be a non-negative integer.")
+
+    adjacency = {}
+    for node, raw_neighbors in graph.items():
+        if isinstance(raw_neighbors, Mapping):
+            neighbors = list(raw_neighbors)
+        elif isinstance(raw_neighbors, (str, bytes)):
+            raise ValueError("Each node's neighbors must be an iterable of nodes.")
+        else:
+            try:
+                neighbors = list(raw_neighbors)
+            except TypeError as error:
+                raise ValueError("Each node's neighbors must be an iterable of nodes.") from error
+        if any(neighbor not in graph for neighbor in neighbors):
+            raise ValueError("Every neighbor must exist in the graph.")
+        adjacency[node] = neighbors
+
+    path = [start]
+    current = start
+    for step in range(1, steps + 1):
+        neighbors = adjacency[current]
+        if not neighbors:
+            break
+        next_node = random.choice(neighbors)
+        if trace is not None:
+            trace.append({
+                "step": step,
+                "current_node": current,
+                "next_node": next_node,
+            })
+        path.append(next_node)
+        current = next_node
+    return path
+
+
 def localBeamSearch(graph, start, beam_width, evaluate_function):
     """
     Implements the local beam search algorithm.
@@ -2132,6 +2180,53 @@ def kmeans(X, k, max_iterations=100, tolerance=1e-8):
         centroids = new_centroids
     
     return labels, centroids
+
+
+def k_medoids(X, n_clusters, max_iterations=100, random_state=None, trace=None):
+    """
+    Cluster points using the Partitioning Around Medoids (PAM) update steps.
+
+    Returns cluster labels and medoid coordinates. Unlike K-means, every
+    returned medoid is an input sample.
+    """
+    X = _validate_cluster_input(X)
+    _validate_n_clusters(n_clusters, len(X))
+    if isinstance(max_iterations, bool) or not isinstance(max_iterations, int) or max_iterations < 1:
+        raise ValueError("Maximum iterations must be a positive integer.")
+
+    rng = np.random.default_rng(random_state)
+    medoid_indices = rng.choice(len(X), size=n_clusters, replace=False)
+    point_distances = np.linalg.norm(X[:, None, :] - X[None, :, :], axis=2)
+    point_indices = np.arange(len(X))
+
+    def assign_points(indices):
+        labels = np.argmin(point_distances[:, indices], axis=1)
+        labels[indices] = np.arange(n_clusters)
+        return labels
+
+    for iteration in range(1, max_iterations + 1):
+        labels = assign_points(medoid_indices)
+        updated_indices = np.array([
+            members[
+                np.argmin(point_distances[np.ix_(members, members)].sum(axis=1))
+            ]
+            for cluster in range(n_clusters)
+            for members in [np.flatnonzero(labels == cluster)]
+        ])
+        if trace is not None:
+            trace.append({
+                "iteration": iteration,
+                "medoid_indices": medoid_indices.copy(),
+                "labels": labels.copy(),
+                "cost": float(point_distances[point_indices, medoid_indices[labels]].sum()),
+            })
+        if np.array_equal(updated_indices, medoid_indices):
+            break
+        medoid_indices = updated_indices
+
+    labels = assign_points(medoid_indices)
+    return labels, X[medoid_indices].copy()
+
 
 def euclidean_distance(p1, p2):
     return np.linalg.norm(p1 - p2)
