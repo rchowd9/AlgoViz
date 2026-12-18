@@ -1330,6 +1330,7 @@ with more_algorithms_tab:
             "The chart compares the prior belief, the transition prediction, and the "
             "posterior after observing whether someone carries an umbrella."
         )
+        show_complexity("Belief state")
         with st.form("belief-state-controls"):
             prior_sunny = st.slider(
                 "Prior probability of sunny weather",
@@ -1411,6 +1412,7 @@ with more_algorithms_tab:
             "Use exact enumeration on a discrete Bayesian network to estimate the chance of rain "
             "from observations about sprinkler use and wet grass."
         )
+        show_complexity("Bayesian network")
         network = BayesianNetwork({
             "Rain": {
                 "parents": (),
@@ -1507,6 +1509,7 @@ with more_algorithms_tab:
 
     with knn_tab:
         st.write("Classify a two-dimensional point using k-nearest neighbors.")
+        show_complexity("Nearest neighbors")
         with st.form("knn-controls"):
             training_text = st.text_area(
                 "Training rows (x, y, label)",
@@ -1599,6 +1602,7 @@ with more_algorithms_tab:
 with tensorflow_tab:
     st.subheader("Train a small TensorFlow regression model")
     st.write("A compact neural network learns the curve `sin(2x) + 0.15x` from synthetic data.")
+    show_complexity("TensorFlow regression")
     epochs = st.slider("Training epochs", min_value=5, max_value=100, value=25, step=5)
 
     if st.button("Train TensorFlow model", type="primary"):
