@@ -20,6 +20,9 @@ from algorithms import (
     kNearestNeighbors,
     miniMaxAlgorithm,
     simulatedAnnealing,
+    k_medoids,
+    random_walk,
+    self_training,
 )
 
 
@@ -376,6 +379,62 @@ class AdditionalAlgorithmTests(unittest.TestCase):
         self.assertEqual(hierarchical_labels[0], hierarchical_labels[1])
         self.assertNotEqual(hierarchical_labels[0], hierarchical_labels[2])
         self.assertEqual(len(merges), 2)
+
+    def test_random_walk_records_transitions_and_stops_at_dead_end(self):
+        graph = {"start": ["middle"], "middle": ["end"], "end": []}
+        trace = []
+
+        with patch("algorithms.random.choice", side_effect=lambda neighbors: neighbors[0]):
+            path = random_walk(graph, "start", 5, trace=trace)
+
+        self.assertEqual(path, ["start", "middle", "end"])
+        self.assertEqual(len(trace), 2)
+        self.assertEqual(trace[-1]["next_node"], "end")
+
+    def test_random_walk_validates_start_and_step_count(self):
+        with self.assertRaisesRegex(ValueError, "Start node"):
+            random_walk({"a": []}, "missing", 1)
+        with self.assertRaisesRegex(ValueError, "Steps"):
+            random_walk({"a": []}, "a", -1)
+
+    def test_self_training_adds_confident_labels_and_leaves_uncertain_points(self):
+        labeled = [([0], "left"), ([1], "left"), ([10], "right"), ([11], "right")]
+        trace = []
+
+        predictions = self_training(
+            labeled,
+            [[2], [9], [5]],
+            k=2,
+            confidence_threshold=1.0,
+            max_iterations=5,
+            trace=trace,
+        )
+
+        self.assertEqual(predictions, ["left", "right", None])
+        self.assertEqual([step["accepted"] for step in trace[:3]], [True, True, False])
+        self.assertEqual({step["iteration"] for step in trace}, {1, 2})
+
+    def test_self_training_validates_data_and_parameters(self):
+        with self.assertRaisesRegex(ValueError, "Labeled data"):
+            self_training([], [[1]])
+        with self.assertRaisesRegex(ValueError, "Confidence threshold"):
+            self_training([([0], "a")], [[1]], confidence_threshold=1.1)
+
+    def test_k_medoids_clusters_groups_using_input_points_as_medoids(self):
+        points = [[0, 0], [0, 1], [10, 10], [10, 11]]
+        trace = []
+
+        labels, medoids = k_medoids(points, 2, random_state=4, trace=trace)
+
+        self.assertEqual(labels[0], labels[1])
+        self.assertEqual(labels[2], labels[3])
+        self.assertNotEqual(labels[0], labels[2])
+        self.assertTrue(all(any((medoid == point).all() for point in points) for medoid in medoids))
+        self.assertTrue(trace)
+
+    def test_k_medoids_validates_cluster_count(self):
+        with self.assertRaisesRegex(ValueError, "n_clusters"):
+            k_medoids([[0], [1]], 3)
 
     def test_affinity_propagation_handles_single_sample(self):
         centers, labels = affinity_propagation([[1.0]], max_iter=5)
