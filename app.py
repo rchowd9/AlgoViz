@@ -92,6 +92,14 @@ class _GameState:
         return self.children
 
 
+def show_complexity(algorithm):
+    time_complexity, space_complexity = get_algorithm_complexity(algorithm)
+    st.caption(
+        f"**Time complexity:** `{time_complexity}`  \n"
+        f"**Space complexity:** `{space_complexity}`"
+    )
+
+
 def graphviz_source(graph, start, goal, order, path):
     visited = set(order)
     path_nodes = set(path or [])
@@ -221,6 +229,7 @@ with search_tab:
     default_algorithm = GRAPH_ALGORITHMS.index("A* search")
     with st.form("search-controls"):
         algorithm = st.selectbox("Graph algorithm", GRAPH_ALGORITHMS, index=default_algorithm)
+        show_complexity(algorithm)
         start = goal = None
         if algorithm != "Minimum spanning tree":
             first, second = st.columns(2)
@@ -360,6 +369,7 @@ with array_search_tab:
         array_text = second.text_input("Numbers (comma-separated)", "8, 3, 5, 1, 9, 2")
         target_text = third.text_input("Target", "5")
         submitted_array_search = st.form_submit_button("Search", type="primary")
+    show_complexity(array_search_algorithm)
 
     if submitted_array_search:
         try:
@@ -430,6 +440,7 @@ with sorting_tab:
         algorithm = st.selectbox("Sorting method", SORTING_ALGORITHMS)
         numbers_text = st.text_input("Numbers (comma-separated)", "8, 3, 5, 1, 9, 2")
         submitted_sort = st.form_submit_button("Create sorting trace", type="primary")
+    show_complexity(algorithm)
 
     if submitted_sort:
         try:
