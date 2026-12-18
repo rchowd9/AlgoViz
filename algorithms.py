@@ -2,6 +2,7 @@ import random
 import math
 import numbers
 from collections import Counter, defaultdict
+from collections.abc import Mapping
 from itertools import product, combinations
 
 import numpy as np
@@ -1004,6 +1005,86 @@ def kNearestNeighbors(data, query_point, k, trace=None):
     # Extract the labels of the k nearest neighbors
     labels = [label for _, _, _, label in k_nearest_neighbors]
     return _majority_label(labels)
+
+
+def self_training(labeled_data, unlabeled_data, k=3, confidence_threshold=0.8,
+                  max_iterations=10, trace=None):
+    """
+    Iteratively pseudo-label unlabeled points using a k-nearest-neighbor model.
+
+    labeled_data contains (point, label) pairs. The returned list contains one
+    predicted label per unlabeled point, or None when its confidence never
+    reaches confidence_threshold.
+    """
+    if not labeled_data:
+        raise ValueError("Labeled data must not be empty.")
+    if isinstance(k, bool) or not isinstance(k, int) or k < 1:
+        raise ValueError("k must be a positive integer.")
+    if (
+        isinstance(confidence_threshold, bool)
+        or not isinstance(confidence_threshold, numbers.Real)
+        or not math.isfinite(confidence_threshold)
+        or not 0 <= confidence_threshold <= 1
+    ):
+        raise ValueError("Confidence threshold must be between 0 and 1.")
+    if isinstance(max_iterations, bool) or not isinstance(max_iterations, int) or max_iterations < 0:
+        raise ValueError("Maximum iterations must be a non-negative integer.")
+
+    training_data = []
+    feature_count = None
+    for sample in labeled_data:
+        if not isinstance(sample, (list, tuple)) or len(sample) != 2:
+            raise ValueError("Each labeled sample must contain a point and label.")
+        point, label = list(sample[0]), sample[1]
+        if not point or label is None:
+            raise ValueError("Labeled points must have features and non-None labels.")
+        if feature_count is None:
+            feature_count = len(point)
+        if len(point) != feature_count:
+            raise ValueError("All points must have the same number of features.")
+        training_data.append((point, label))
+
+    unlabeled_points = [list(point) for point in unlabeled_data]
+    if any(not point or len(point) != feature_count for point in unlabeled_points):
+        raise ValueError("All points must have the same non-zero number of features.")
+
+    predictions = [None] * len(unlabeled_points)
+    remaining = set(range(len(unlabeled_points)))
+    for iteration in range(1, max_iterations + 1):
+        accepted = []
+        neighbor_count = min(k, len(training_data))
+        for index in sorted(remaining):
+            neighbors = []
+            predicted_label = kNearestNeighbors(
+                training_data,
+                unlabeled_points[index],
+                neighbor_count,
+                trace=neighbors,
+            )
+            votes = Counter(item["label"] for item in neighbors[:neighbor_count])
+            confidence = max(votes.values()) / neighbor_count
+            is_accepted = confidence >= confidence_threshold
+            if trace is not None:
+                trace.append({
+                    "iteration": iteration,
+                    "point_index": index,
+                    "point": unlabeled_points[index],
+                    "predicted_label": predicted_label,
+                    "confidence": confidence,
+                    "accepted": is_accepted,
+                })
+            if is_accepted:
+                accepted.append((index, predicted_label))
+
+        if not accepted:
+            break
+        for index, label in accepted:
+            predictions[index] = label
+            training_data.append((unlabeled_points[index], label))
+            remaining.remove(index)
+
+    return predictions
+
 
 def euclideanAlgorithm(data, query_point):
     """
