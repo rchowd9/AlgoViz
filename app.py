@@ -826,6 +826,8 @@ with more_algorithms_tab:
 
     with game_search_tab:
         st.write("Set eight terminal scores for a three-ply binary game tree.")
+        show_complexity("Minimax")
+        show_complexity("Alpha-beta pruning")
         default_scores = [3, 5, 2, 9, 12, 5, 23, 7]
         score_columns = st.columns(4)
         leaf_scores = [
@@ -938,6 +940,7 @@ with more_algorithms_tab:
 
     with expectimax_tab:
         st.write("Compare chance-outcome expectations with the maximizing move in a binary game tree.")
+        show_complexity("Expectimax")
         chance_left = st.slider("Left outcome probability", 0.05, 0.95, 0.50, 0.05)
         with st.form("expectimax-controls"):
             left_score = st.number_input("Left branch leaf 1", value=2, step=1)
@@ -1018,6 +1021,7 @@ with more_algorithms_tab:
 
     with lightgbm_tab:
         st.write("Fit a LightGBM-style gradient-boosted residual model to a simple linear dataset.")
+        show_complexity("LightGBM")
         with st.form("lightgbm-controls"):
             estimators = st.slider("Estimators", 1, 100, 20)
             learning_rate = st.slider("Learning rate", 0.01, 1.0, 0.1, 0.01)
@@ -1041,6 +1045,7 @@ with more_algorithms_tab:
 
     with decision_tree_tab:
         st.write("Train a decision tree classifier on two-dimensional labeled points.")
+        show_complexity("Decision tree")
         with st.form("decision-tree-controls"):
             tree_training_text = st.text_area(
                 "Training rows (x, y, label)",
