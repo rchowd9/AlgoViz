@@ -22,6 +22,7 @@ from algorithms import (
     simulatedAnnealing,
     k_medoids,
     random_walk,
+    sequential_covering,
     self_training,
 )
 
@@ -403,7 +404,7 @@ class AdditionalAlgorithmTests(unittest.TestCase):
 
         predictions = self_training(
             labeled,
-            [[2], [9], [5]],
+            [[2], [9], [5.5]],
             k=2,
             confidence_threshold=1.0,
             max_iterations=5,
@@ -413,6 +414,30 @@ class AdditionalAlgorithmTests(unittest.TestCase):
         self.assertEqual(predictions, ["left", "right", None])
         self.assertEqual([step["accepted"] for step in trace[:3]], [True, True, False])
         self.assertEqual({step["iteration"] for step in trace}, {1, 2})
+
+    def test_sequential_covering_learns_rules_for_uncovered_positives(self):
+        samples = [["sunny", "hot"], ["sunny", "cool"], ["overcast", "hot"], ["rainy", "cool"]]
+        labels = ["play", "play", "play", "stay"]
+        trace = []
+
+        rules = sequential_covering(samples, labels, "play", trace=trace)
+
+        self.assertEqual(
+            [rule["conditions"] for rule in rules],
+            [[(0, "sunny")], [(0, "overcast")]],
+        )
+        self.assertEqual([step["positive_coverage"] for step in trace], [2, 1])
+        self.assertEqual(trace[-1]["uncovered_positives"], 0)
+
+    def test_sequential_covering_respects_rule_limit(self):
+        rules = sequential_covering(
+            [["a"], ["b"], ["c"]],
+            ["yes", "yes", "no"],
+            "yes",
+            max_rules=1,
+        )
+
+        self.assertEqual(len(rules), 1)
 
     def test_self_training_validates_data_and_parameters(self):
         with self.assertRaisesRegex(ValueError, "Labeled data"):

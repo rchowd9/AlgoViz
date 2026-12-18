@@ -1134,6 +1134,97 @@ def self_training(labeled_data, unlabeled_data, k=3, confidence_threshold=0.8,
     return predictions
 
 
+def sequential_covering(X, y, target_class, max_rules=None, trace=None):
+    """
+    Learn a target-class rule set using greedy sequential covering.
+
+    Rules are conjunctions of exact feature-value tests represented as
+    dictionaries with ``conditions`` and ``prediction`` fields. Each rule
+    covers positive examples not already covered by an earlier rule.
+    """
+    try:
+        samples = [list(sample) for sample in X]
+    except TypeError as error:
+        raise ValueError("X must be a non-empty two-dimensional sequence.") from error
+    labels = list(y)
+    if not samples or not samples[0] or len(samples) != len(labels):
+        raise ValueError("X and y must contain matching, non-empty samples.")
+    feature_count = len(samples[0])
+    if any(len(sample) != feature_count for sample in samples):
+        raise ValueError("All samples must have the same number of features.")
+    if max_rules is not None and (
+        isinstance(max_rules, bool) or not isinstance(max_rules, int) or max_rules < 0
+    ):
+        raise ValueError("Maximum rules must be a non-negative integer.")
+
+    def values_match(value, candidate):
+        try:
+            return bool(value == candidate)
+        except (TypeError, ValueError):
+            return False
+
+    positive_indices = {
+        index for index, label in enumerate(labels)
+        if values_match(label, target_class)
+    }
+    negative_indices = set(range(len(samples))) - positive_indices
+    uncovered_positive = set(positive_indices)
+    rules = []
+
+    while uncovered_positive and (max_rules is None or len(rules) < max_rules):
+        rule_positive = set(uncovered_positive)
+        rule_negative = set(negative_indices)
+        available_features = set(range(feature_count))
+        conditions = []
+
+        while rule_negative and available_features:
+            best = None
+            for feature in sorted(available_features):
+                candidates = []
+                for sample in samples:
+                    value = sample[feature]
+                    if not any(values_match(value, existing) for existing in candidates):
+                        candidates.append(value)
+                for value in candidates:
+                    matched_positive = {
+                        index for index in rule_positive
+                        if values_match(samples[index][feature], value)
+                    }
+                    matched_negative = {
+                        index for index in rule_negative
+                        if values_match(samples[index][feature], value)
+                    }
+                    if not matched_positive:
+                        continue
+                    precision = len(matched_positive) / (
+                        len(matched_positive) + len(matched_negative)
+                    )
+                    score = (precision, len(matched_positive), -len(matched_negative))
+                    if best is None or score > best[0]:
+                        best = (score, feature, value, matched_positive, matched_negative)
+
+            if best is None:
+                break
+            _, feature, value, rule_positive, rule_negative = best
+            conditions.append((feature, value))
+            available_features.remove(feature)
+
+        if not rule_positive:
+            break
+        rule = {"conditions": conditions, "prediction": target_class}
+        rules.append(rule)
+        uncovered_positive.difference_update(rule_positive)
+        if trace is not None:
+            trace.append({
+                "rule": rule,
+                "positive_coverage": len(rule_positive),
+                "negative_coverage": len(rule_negative),
+                "uncovered_positives": len(uncovered_positive),
+            })
+
+    return rules
+
+
 def euclideanAlgorithm(data, query_point):
     """
     Implements a simple nearest neighbor search using Euclidean distance.
