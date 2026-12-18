@@ -104,7 +104,73 @@ def geneticAlgorithm(population, fitness_function, generations, mutation_rate, t
 
     return best_individual
 
+def build_vertical_format(dataset):
+    """
+    Convert dataset into a vertical format:
+    key = sequence element
+    value = list of (sequence_id, timestamp) pairs
+    """
+    vertical_db = defaultdict(list)
+    for sid, sequence in enumerate(dataset):
+        for timestamp, itemset in enumerate(sequence):
+            for item in itemset:
+                vertical_db[item].append((sid, timestamp))
+    return vertical_db
 
+# ------------------------------
+# Helper: Compute support
+# ------------------------------
+def compute_support(occurrences):
+    """
+    Support = number of unique sequence IDs in occurrences
+    """
+    return len(set(sid for sid, _ in occurrences))
+
+# ------------------------------
+# Join two sequences in vertical format
+# ------------------------------
+def join_occurrences(occ1, occ2):
+    """
+    Join occurrences of two sequences to form a new sequence
+    """
+    joined = []
+    for sid1, t1 in occ1:
+        for sid2, t2 in occ2:
+            if sid1 == sid2 and t2 > t1:  # sequential constraint
+                joined.append((sid1, t2))
+    return joined
+
+# ------------------------------
+# SPADE main function
+# ------------------------------
+def spade(dataset, min_support):
+    """
+    dataset: list of sequences, each sequence is a list of itemsets
+    min_support: minimum support threshold (integer)
+    """
+    vertical_db = build_vertical_format(dataset)
+    frequent_sequences = []
+
+    # Step 1: Find frequent 1-sequences
+    current_level = []
+    for item, occ in vertical_db.items():
+        if compute_support(occ) >= min_support:
+            frequent_sequences.append(([item], occ))
+            current_level.append(([item], occ))
+
+    # Step 2: Iteratively join sequences
+    while current_level:
+        next_level = []
+        for (seq1, occ1), (seq2, occ2) in combinations(current_level, 2):
+            # Join sequences if last item of seq1 < first item of seq2 lexicographically
+            new_seq = seq1 + seq2
+            new_occ = join_occurrences(occ1, occ2)
+            if compute_support(new_occ) >= min_support:
+                frequent_sequences.append((new_seq, new_occ))
+                next_level.append((new_seq, new_occ))
+        current_level = next_level
+
+    return [(seq, compute_support(occ)) for seq, occ in frequent_sequences]
 
 def miniMaxAlgorithm(state, depth, maximizing_player, evaluate_function, trace=None):
     """
