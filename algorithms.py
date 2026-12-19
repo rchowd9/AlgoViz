@@ -8,6 +8,9 @@ from itertools import product, combinations
 import numpy as np
 import networkx as nx
 from sklearn.preprocessing import OneHotEncoder
+import torch
+import torch.nn as nn
+import torch.nn.functional as F
 
 
 
