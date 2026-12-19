@@ -1,4 +1,9 @@
 streamlit
-tensorflow
+altair
 Flask
+tensorflow
+torch
+numpy
+scipy
+networkx
 scikit-learn
