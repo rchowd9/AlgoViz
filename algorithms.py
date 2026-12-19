@@ -4,9 +4,6 @@ import numbers
 from collections import Counter, defaultdict
 from collections.abc import Mapping
 from itertools import product, combinations
-import matplotlib.pyplot as plt
-from scipy.spatial.distance import pdist, squareform
-import networkx as nx
 
 import numpy as np
 
@@ -147,6 +144,8 @@ def join_occurrences(occ1, occ2):
 # ------------------------------
 # SPADE main function
 # ------------------------------
+
+
 def spade(dataset, min_support):
     """
     dataset: list of sequences, each sequence is a list of itemsets
@@ -421,6 +420,8 @@ def expectimax(state, depth, maximizing_player, evaluate_function, chance_probab
 
 
 expectimaxAlgorithm = expectimax
+
+
 
 def hMiniMax(state, depth, maximizing_player, evaluate_function, heuristic_function=None):
     """
@@ -2778,6 +2779,50 @@ def minimumSpanningTree(vertices, edges):
         "edges": mst,
         "total_weight": total_weight
     }
+
+def sigmoid(x):
+    return 1 / (1 + np.exp(-x))
+
+def sigmoid_derivative(x):
+    return x * (1 - x)
+
+def forward(X, W1, b1, W2, b2):
+    z1 = X @ W1 + b1
+    a1 = sigmoid(z1)
+    z2 = a1 @ W2 + b2
+    a2 = sigmoid(z2)
+    return a2, z1, a1, z2
+
+def backward(X, y, a2, z1, a1, W1, W2):
+    m = X.shape[0]
+    dz2 = (a2 - y) * sigmoid_derivative(a2)
+    dW2 = a1.T @ dz2 / m
+    db2 = np.sum(dz2, axis=0) / m
+
+    da1 = dz2 @ W2.T
+    dz1 = da1 * sigmoid_derivative(z1)
+    dW1 = X.T @ dz1 / m
+    db1 = np.sum(dz1, axis=0) / m
+
+    return dW1, db1, dW2, db2
+
+def train(X, y, epochs, lr=0.01):
+    np.random.seed(42)
+    W1, b1 = np.random.randn(X.shape[1], 10) * 0.1, np.zeros((10,))
+    W2, b2 = np.random.randn(10, 1) * 0.1, np.zeros((1,))
+
+    for epoch in range(epochs):
+        a2, z1, a1, z2 = forward(X, W1, b1, W2, b2)
+        dW1, db1, dW2, db2 = backward(X, y, a2, z1, a1, W1, W2)
+
+        W1 -= lr * dW1
+        b1 -= lr * db1
+        W2 -= lr * dW2
+        b2 -= lr * db2
+
+    return W1, b1, W2, b2
+
+
 
 def FloydWarshall(matrix):
     dist = [row[:] for row in matrix]
