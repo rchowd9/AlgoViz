@@ -2822,6 +2822,30 @@ def train(X, y, epochs, lr=0.01):
 
     return W1, b1, W2, b2
 
+# Load graph (Zachary's Karate Club)
+G = nx.karate_club_graph()
+A = nx.to_numpy_array(G)  # Adjacency matrix
+
+# Add self-loops
+A = A + np.eye(A.shape[0])
+
+# Normalize adjacency matrix
+D = np.diag(A.sum(axis=1))
+D_inv_sqrt = np.linalg.inv(np.sqrt(D + 1e-8))
+A_norm = D_inv_sqrt @ A @ D_inv_sqrt
+
+# Dummy node features (random)
+num_nodes = A.shape[0]
+num_features = 10
+X = np.random.rand(num_nodes, num_features)
+
+# Simple GCN layer
+def gcn_layer(X, A_norm, W, activation=np.relu):
+    H = X @ W
+    H = H @ A_norm  # message passing
+    H = activation(H)
+    return H
+
 
 
 def FloydWarshall(matrix):
