@@ -1012,6 +1012,38 @@ class BayesianNetwork:
             raise ValueError("The evidence has zero probability under this Bayesian network.")
         return {state: probability / normalizer for state, probability in probabilities.items()}
 
+class SAGEConv(nn.Module):
+    """Mean aggregation + concatenation + linear projection."""
+    def __init__(self, in_channels, out_channels):
+        super().__init__()
+        self.linear = nn.Linear(2 * in_channels, out_channels)
+
+    def forward(self, x, edge_index):
+        src, dst = edge_index
+        num_nodes = x.size(0)
+        neighbor_sum = torch.zeros_like(x)
+        neighbor_sum.index_add_(0, dst, x[src])  # sum neighbor features
+        degree = torch.bincount(dst, minlength=num_nodes).to(x.dtype).clamp_min(1)
+        neighbor_mean = neighbor_sum / degree.unsqueeze(1)  # mean over neighbors
+        combined = torch.cat((x, neighbor_mean), dim=1)  # concat self + neighbors
+        return self.linear(combined)
+
+class GraphSAGE(nn.Module):
+    def __init__(self, in_channels, hidden, out_channels, num_layers=2, dropout=0.0):
+        super().__init__()
+        self.layers = nn.ModuleList([
+            SAGEConv(in_channels if i==0 else hidden, hidden) for i in range(num_layers)
+        ])
+        self.dropout = nn.Dropout(dropout)
+        self.out_channels = out_channels
+
+    def forward(self, x, edge_index):
+        h = x
+        for layer in self.layers:
+            h = layer(h, edge_index)
+            h = self.dropout(h)
+        return h
+
 
 def kNearestNeighbors(data, query_point, k, trace=None):
     """
