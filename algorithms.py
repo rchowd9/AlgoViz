@@ -4,6 +4,9 @@ import numbers
 from collections import Counter, defaultdict
 from collections.abc import Mapping
 from itertools import product, combinations
+import matplotlib.pyplot as plt
+from scipy.spatial.distance import pdist, squareform
+import networkx as nx
 
 import numpy as np
 
