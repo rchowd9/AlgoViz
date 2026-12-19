@@ -6,6 +6,8 @@ from collections.abc import Mapping
 from itertools import product, combinations
 
 import numpy as np
+import networkx as nx
+from sklearn.preprocessing import OneHotEncoder
 
 
 
