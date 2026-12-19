@@ -2876,8 +2876,11 @@ num_nodes = A.shape[0]
 num_features = 10
 X = np.random.rand(num_nodes, num_features)
 
+def relu(values):
+    return np.maximum(values, 0)
+
 # Simple GCN layer
-def gcn_layer(X, A_norm, W, activation=np.relu):
+def gcn_layer(X, A_norm, W, activation=relu):
     H = X @ W
     H = H @ A_norm  # message passing
     H = activation(H)
