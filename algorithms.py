@@ -11,37 +11,6 @@ from sklearn.preprocessing import OneHotEncoder
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
-from sklearn.neighbors import NearestNeighbors
-import matplotlib.pyplot as plt
-from sklearn.datasets import make_blobs
-
-# Example synthetic data
-from sklearn.datasets import make_blobs
-X, _ = make_blobs(n_samples=1000, centers=3, n_features=2, random_state=42)
-
-# Choose k
-k = 10
-
-# Fit KNN model
-knn = NearestNeighbors(n_neighbors=k)
-knn.fit(X)
-
-# Get distances and indices
-distances, _ = knn.kneighbors(X)
-
-# 1. Kth Nearest Neighbor distance
-kth_distances = [d[-1] for d in distances]  # last element is kth neighbor distance
-
-# 2. Total Nearest Neighbor distance (average to all k neighbors)
-tnn_distances = np.mean(distances, axis=1)
-
-# 3. Identify outliers (e.g., top 10% by distance)
-outlier_indices = np.argsort(kth_distances)[-int(0.1*len(kth_distances)):]
-outlier_points = X[outlier_indices]
-
-print("Number of outliers detected:", len(outlier_indices))
-print("Outlier points:\n", outlier_points)
-
 
 def geneticAlgorithm(population, fitness_function, generations, mutation_rate, trace=None):
     """
