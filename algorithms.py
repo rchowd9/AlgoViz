@@ -3104,6 +3104,31 @@ csp = {
 
 print(ac3(csp))  # True if arc-consistent
 
+def target_log_prob(x):
+    # Example: log of a Gaussian with mean 0, std 1
+    return -0.5 * x**2
+
+def proposal_sample(x, step_size=0.1):
+    return x + np.random.normal(0, step_size)
+
+def proposal_log_pdf(x_new, x_old):
+    # Symmetric proposal, so log ratio = 0
+    return 0.0
+
+def metropolis_hastings(target_log_prob_fn, proposal_sample_fn,
+                         proposal_log_pdf_fn, x0, num_samples, step_size=0.1):
+    x = np.array([x0])
+    for _ in range(num_samples):
+        x_new = proposal_sample_fn(x[-1], step_size)
+        log_alpha = target_log_prob_fn(x_new) - target_log_prob_fn(x[-1]) + \
+                    proposal_log_pdf_fn(x_new, x[-1])
+        if np.log(np.random.rand()) < log_alpha:
+            x = np.append(x, x_new)
+        else:
+            x = np.append(x, x[-1])
+    return x
+
+
 import numpy as np
 
 class MultiLayerNeuralNetwork:
