@@ -3151,6 +3151,51 @@ def forward_backward(obs, A, B, pi):
     gamma = (alpha * beta.T) / np.sum(alpha * beta.T, axis=1, keepdims=True)
     return alpha, beta, gamma
 
+def value_iteration(states, actions, transition, reward, gamma=0.9, theta=1e-6):
+    """
+    states: list of states
+    actions: list of actions
+    transition[s][a] -> list of (prob, s')
+    reward[s][a][s'] -> reward for transition
+    """
+    V = {s: 0.0 for s in states}
+
+    while True:
+        delta = 0
+        new_V = V.copy()
+
+        for s in states:
+            q_values = []
+            for a in actions:
+                q = 0
+                for prob, s_next in transition[s][a]:
+                    r = reward[s][a][s_next]
+                    q += prob * (r + gamma * V[s_next])
+                q_values.append(q)
+            new_V[s] = max(q_values)
+            delta = max(delta, abs(new_V[s] - V[s]))
+
+        V = new_V
+        if delta < theta:
+            break
+
+    # Extract optimal policy
+    policy = {}
+    for s in states:
+        best_a = None
+        best_q = -np.inf
+        for a in actions:
+            q = 0
+            for prob, s_next in transition[s][a]:
+                r = reward[s][a][s_next]
+                q += prob * (r + gamma * V[s_next])
+            if q > best_q:
+                best_q = q
+                best_a = a
+        policy[s] = best_a
+
+    return V, policy
+
 import numpy as np
 
 class MultiLayerNeuralNetwork:
