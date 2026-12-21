@@ -353,8 +353,8 @@ class AdditionalAlgorithmTests(unittest.TestCase):
     def test_knn_supports_multiple_distance_metrics(self):
         data = [([3, 4], "first"), ([0, 2], "second")]
         expected_distances = {
-            "euclidean": (["second", "first"], [math.sqrt(5), 5.0]),
-            "manhattan": (["second", "first"], [3, 7]),
+            "euclidean": (["second", "first"], [math.sqrt(5), math.sqrt(20)]),
+            "manhattan": (["second", "first"], [3, 6]),
             "minkowski": (["second", "first"], [9 ** (1 / 3), 72 ** (1 / 3)]),
             "cosine": (["first", "second"], [0.4, 1.0]),
             "chebyshev": (["second", "first"], [2, 4]),
