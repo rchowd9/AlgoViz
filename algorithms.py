@@ -3128,6 +3128,28 @@ def metropolis_hastings(target_log_prob_fn, proposal_sample_fn,
             x = np.append(x, x[-1])
     return x
 
+def forward_algorithm(obs, A, B, pi):
+    T = len(obs)
+    alpha = np.zeros((T, len(pi)))
+    for t in range(T):
+        alpha[t, :] = pi * B[obs[t], :]
+        if t > 0:
+            alpha[t, :] = alpha[t, :] @ A.T
+    return alpha
+
+def backward_algorithm(obs, A, B, pi):
+    T = len(obs)
+    beta = np.zeros((T, len(pi)))
+    beta[T-1, :] = 1.0
+    for t in range(T-2, -1, -1):
+        beta[t, :] = B[obs[t+1], :] @ A.T @ beta[t+1, :]
+    return beta
+
+def forward_backward(obs, A, B, pi):
+    alpha = forward_algorithm(obs, A, B, pi)
+    beta = backward_algorithm(obs, A, B, pi)
+    gamma = (alpha * beta.T) / np.sum(alpha * beta.T, axis=1, keepdims=True)
+    return alpha, beta, gamma
 
 import numpy as np
 
