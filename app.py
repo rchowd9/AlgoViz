@@ -1605,6 +1605,10 @@ with more_algorithms_tab:
                 f"({step['point'][0]}, {step['point'][1]}) with label {step['label']!r} "
                 f"has distance {step['distance']:.3f} using {knn_result['metric']}."
             )
+            st.markdown("**Distance formula**")
+            st.latex(step["formula"])
+            st.markdown("**Substitute the query and neighbor coordinates**")
+            st.latex(step["calculation"])
             st.dataframe(
                 [
                     {

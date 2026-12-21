@@ -1046,24 +1046,82 @@ class GraphSAGE(nn.Module):
         return h
 
 
-def _knn_distance(point, query, metric, p):
+def _knn_latex_value(value):
+    return format(value, ".6g")
+
+
+def _knn_distance_details(point, query, metric, p):
+    values = [_knn_latex_value(value) for value in point]
+    query_values = [_knn_latex_value(value) for value in query]
     differences = [abs(x - y) for x, y in zip(point, query)]
+    difference_terms = [
+        f"({point_value}-{query_value})"
+        for point_value, query_value in zip(values, query_values)
+    ]
     if metric == "euclidean":
-        return math.sqrt(sum(difference ** 2 for difference in differences))
+        distance = math.sqrt(sum(difference ** 2 for difference in differences))
+        formula = r"d(x,y)=\sqrt{\sum_{i=1}^{n}(x_i-y_i)^2}"
+        calculation = (
+            r"\sqrt{" + "+".join(f"{term}^2" for term in difference_terms)
+            + r"}=" + _knn_latex_value(distance)
+        )
+        return distance, formula, calculation
     if metric == "manhattan":
-        return sum(differences)
+        distance = sum(differences)
+        formula = r"d(x,y)=\sum_{i=1}^{n}|x_i-y_i|"
+        calculation = (
+            r"\sum " + "+".join(f"|{term}|" for term in difference_terms)
+            + "=" + _knn_latex_value(distance)
+        )
+        return distance, formula, calculation
     if metric == "minkowski":
-        return sum(difference ** p for difference in differences) ** (1 / p)
+        distance = sum(difference ** p for difference in differences) ** (1 / p)
+        formula = r"d(x,y)=\left(\sum_{i=1}^{n}|x_i-y_i|^p\right)^{1/p}"
+        calculation = (
+            r"\left(\sum |"
+            + "|+".join(
+                f"{term}|^{_knn_latex_value(p)}" for term in difference_terms
+            )
+            + r"\right)^{1/" + _knn_latex_value(p) + r"}="
+            + _knn_latex_value(distance)
+        )
+        return distance, formula, calculation
     if metric == "chebyshev":
-        return max(differences)
+        distance = max(differences)
+        formula = r"d(x,y)=\max_i|x_i-y_i|"
+        calculation = (
+            r"\max\left("
+            + ",".join(f"|{term}|" for term in difference_terms)
+            + r"\right)=" + _knn_latex_value(distance)
+        )
+        return distance, formula, calculation
 
     point_norm = math.sqrt(sum(value ** 2 for value in point))
     query_norm = math.sqrt(sum(value ** 2 for value in query))
     if point_norm == 0 or query_norm == 0:
-        return 0.0 if point_norm == query_norm else 1.0
+        distance = 0.0 if point_norm == query_norm else 1.0
+        formula = r"d_{\cos}(x,y)=1-\frac{x\cdot y}{\|x\|_2\|y\|_2}"
+        calculation = (
+            r"\text{zero-vector convention: }d_{\cos}="
+            + _knn_latex_value(distance)
+        )
+        return distance, formula, calculation
     similarity = sum(x * y for x, y in zip(point, query)) / (point_norm * query_norm)
     similarity = max(-1.0, min(1.0, similarity))
-    return 1.0 - similarity
+    distance = 1.0 - similarity
+    dot_terms = "+".join(
+        f"({point_value}\\times{query_value})"
+        for point_value, query_value in zip(values, query_values)
+    )
+    point_norm_terms = "+".join(f"({value})^2" for value in values)
+    query_norm_terms = "+".join(f"({value})^2" for value in query_values)
+    formula = r"d_{\cos}(x,y)=1-\frac{x\cdot y}{\|x\|_2\|y\|_2}"
+    calculation = (
+        r"1-\frac{" + dot_terms + r"}{\sqrt{" + point_norm_terms
+        + r"}\sqrt{" + query_norm_terms + r"}}="
+        + _knn_latex_value(distance)
+    )
+    return distance, formula, calculation
 
 
 def kNearestNeighbors(data, query_point, k, trace=None, metric="euclidean", p=3.0):
@@ -1110,8 +1168,10 @@ def kNearestNeighbors(data, query_point, k, trace=None, metric="euclidean", p=3.
         point = list(point)
         if len(point) != len(query):
             raise ValueError("Training points and the query must have matching dimensions.")
-        distance = _knn_distance(point, query, metric, p)
-        distances.append((distance, index, point, label))
+        distance, formula, calculation = _knn_distance_details(
+            point, query, metric, p
+        )
+        distances.append((distance, index, point, label, formula, calculation))
     distances.sort(key=lambda item: (item[0], item[1]))
     k_nearest_neighbors = distances[:k]
 
@@ -1122,12 +1182,15 @@ def kNearestNeighbors(data, query_point, k, trace=None, metric="euclidean", p=3.
                 "point": point,
                 "label": label,
                 "distance": distance,
+                "formula": formula,
+                "calculation": calculation,
             }
-            for rank, (distance, _, point, label) in enumerate(distances, start=1)
+            for rank, (distance, _, point, label, formula, calculation)
+            in enumerate(distances, start=1)
         )
 
     # Extract the labels of the k nearest neighbors
-    labels = [label for _, _, _, label in k_nearest_neighbors]
+    labels = [label for _, _, _, label, _, _ in k_nearest_neighbors]
     return _majority_label(labels)
 
 

@@ -368,6 +368,8 @@ class AdditionalAlgorithmTests(unittest.TestCase):
                     [item["label"] for item in trace],
                     expected_labels,
                 )
+                self.assertTrue(all(item["formula"] for item in trace))
+                self.assertTrue(all(item["calculation"] for item in trace))
                 for actual, expected_distance in zip(
                     [item["distance"] for item in trace],
                     sorted(expected),
