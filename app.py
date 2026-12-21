@@ -1580,6 +1580,7 @@ with more_algorithms_tab:
                     "query": query_point,
                     "k": int(neighbor_count),
                     "metric": metric,
+                    "p": minkowski_p,
                     "trace": neighbor_trace,
                 }
             except ValueError as error:
@@ -1587,11 +1588,32 @@ with more_algorithms_tab:
 
         knn_result = st.session_state.get("knn_result")
         if knn_result:
+            knn_result = dict(knn_result)
+            trace = knn_result["trace"]
+            metric = knn_result.get("metric", "euclidean")
+            minkowski_p = knn_result.get("p", 3.0)
+            if trace and "formula" not in trace[0]:
+                training_data = [
+                    (item["point"], item["label"]) for item in trace
+                ]
+                trace = []
+                kNearestNeighbors(
+                    training_data,
+                    knn_result["query"],
+                    knn_result["k"],
+                    trace=trace,
+                    metric=metric,
+                    p=minkowski_p,
+                )
+                knn_result.update(
+                    {"metric": metric, "p": minkowski_p, "trace": trace}
+                )
+                st.session_state["knn_result"] = knn_result
+
             first, second = st.columns(2)
             first.metric("k-NN class", knn_result["knn"])
             second.metric("Nearest-neighbor class", knn_result["nearest"])
             st.caption(f"Query point: ({knn_result['query'][0]}, {knn_result['query'][1]})")
-            trace = knn_result["trace"]
             step_number = st.slider(
                 "Neighbor step",
                 1,
@@ -1603,7 +1625,7 @@ with more_algorithms_tab:
             st.caption(
                 f"Step {step_number} of {len(trace)} — rank {step['rank']} point "
                 f"({step['point'][0]}, {step['point'][1]}) with label {step['label']!r} "
-                f"has distance {step['distance']:.3f} using {knn_result['metric']}."
+                f"has distance {step['distance']:.3f} using {metric}."
             )
             st.markdown("**Distance formula**")
             st.latex(step["formula"])
