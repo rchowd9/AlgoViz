@@ -1046,14 +1046,37 @@ class GraphSAGE(nn.Module):
         return h
 
 
-def kNearestNeighbors(data, query_point, k, trace=None):
+def _knn_distance(point, query, metric, p):
+    differences = [abs(x - y) for x, y in zip(point, query)]
+    if metric == "euclidean":
+        return math.sqrt(sum(difference ** 2 for difference in differences))
+    if metric == "manhattan":
+        return sum(differences)
+    if metric == "minkowski":
+        return sum(difference ** p for difference in differences) ** (1 / p)
+    if metric == "chebyshev":
+        return max(differences)
+
+    point_norm = math.sqrt(sum(value ** 2 for value in point))
+    query_norm = math.sqrt(sum(value ** 2 for value in query))
+    if point_norm == 0 or query_norm == 0:
+        return 0.0 if point_norm == query_norm else 1.0
+    similarity = sum(x * y for x, y in zip(point, query)) / (point_norm * query_norm)
+    similarity = max(-1.0, min(1.0, similarity))
+    return 1.0 - similarity
+
+
+def kNearestNeighbors(data, query_point, k, trace=None, metric="euclidean", p=3):
     """
-    Implements the k-Nearest Neighbors algorithm.
+    Implements k-Nearest Neighbors using the selected distance metric.
 
     Parameters:
     - data: A list of tuples where each tuple contains a point and its label (point, label).
     - query_point: The point for which we want to find the nearest neighbors.
     - k: The number of nearest neighbors to find.
+    - metric: 'euclidean', 'manhattan', 'minkowski', 'cosine', or 'chebyshev'.
+      Cosine distance is calculated as one minus cosine similarity.
+    - p: The Minkowski order, which must be at least 1.
 
     Returns:
     - A list of the k nearest neighbors' labels.
@@ -1067,13 +1090,27 @@ def kNearestNeighbors(data, query_point, k, trace=None):
     query = list(query_point)
     if not query:
         raise ValueError("Points must contain at least one coordinate.")
+    if not isinstance(metric, str):
+        raise ValueError("Unknown distance metric.")
+    metric = metric.lower().replace(" ", "_").replace("-", "_")
+    if metric == "cosine_similarity":
+        metric = "cosine"
+    if metric not in {"euclidean", "manhattan", "minkowski", "cosine", "chebyshev"}:
+        raise ValueError(f"Unknown distance metric: {metric}.")
+    if metric == "minkowski" and (
+        isinstance(p, bool)
+        or not isinstance(p, (int, float))
+        or not math.isfinite(p)
+        or p < 1
+    ):
+        raise ValueError("Minkowski p must be a finite number greater than or equal to 1.")
 
     distances = []
     for index, (point, label) in enumerate(data):
         point = list(point)
         if len(point) != len(query):
             raise ValueError("Training points and the query must have matching dimensions.")
-        distance = math.sqrt(sum((x - y) ** 2 for x, y in zip(point, query)))
+        distance = _knn_distance(point, query, metric, p)
         distances.append((distance, index, point, label))
     distances.sort(key=lambda item: (item[0], item[1]))
     k_nearest_neighbors = distances[:k]

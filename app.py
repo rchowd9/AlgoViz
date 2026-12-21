@@ -11,7 +11,6 @@ from algorithms import (
     beliefStateUpdate,
     binaryGCDAlgorithm,
     dijikstra,
-    euclideanAlgorithm,
     geneticAlgorithm,
     gradientDescent,
     kNearestNeighbors,
@@ -1516,7 +1515,7 @@ with more_algorithms_tab:
                 "1, 1, red\n2, 1, red\n4, 4, blue\n5, 4, blue",
                 help="Enter one point and label per line, separated by commas.",
             )
-            first, second, third = st.columns(3)
+            first, second, third, fourth = st.columns(4)
             query_x = first.number_input("Query x", value=3.5, key="knn_query_x")
             query_y = second.number_input("Query y", value=3.5, key="knn_query_y")
             neighbor_count = third.number_input(
@@ -1527,6 +1526,27 @@ with more_algorithms_tab:
                 step=1,
                 key="knn_k",
             )
+            metric = fourth.selectbox(
+                "Distance metric",
+                ["euclidean", "manhattan", "minkowski", "cosine", "chebyshev"],
+                format_func=lambda value: {
+                    "euclidean": "Euclidean",
+                    "manhattan": "Manhattan",
+                    "minkowski": "Minkowski",
+                    "cosine": "Cosine similarity (distance)",
+                    "chebyshev": "Chebyshev",
+                }[value],
+                key="knn_metric",
+            )
+            minkowski_p = 3.0
+            if metric == "minkowski":
+                minkowski_p = st.number_input(
+                    "Minkowski p",
+                    min_value=1.0,
+                    value=3.0,
+                    step=1.0,
+                    key="knn_minkowski_p",
+                )
             submitted_knn = st.form_submit_button("Classify point", type="primary")
 
         if submitted_knn:
@@ -1553,10 +1573,13 @@ with more_algorithms_tab:
                         query_point,
                         int(neighbor_count),
                         trace=neighbor_trace,
+                        metric=metric,
+                        p=minkowski_p,
                     ),
-                    "nearest": euclideanAlgorithm(training_data, query_point),
+                    "nearest": neighbor_trace[0]["label"],
                     "query": query_point,
                     "k": int(neighbor_count),
+                    "metric": metric,
                     "trace": neighbor_trace,
                 }
             except ValueError as error:
@@ -1580,7 +1603,7 @@ with more_algorithms_tab:
             st.caption(
                 f"Step {step_number} of {len(trace)} — rank {step['rank']} point "
                 f"({step['point'][0]}, {step['point'][1]}) with label {step['label']!r} "
-                f"is {step['distance']:.3f} units from the query."
+                f"has distance {step['distance']:.3f} using {knn_result['metric']}."
             )
             st.dataframe(
                 [

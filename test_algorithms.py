@@ -1,3 +1,4 @@
+import math
 import unittest
 from unittest.mock import patch
 
@@ -348,6 +349,47 @@ class AdditionalAlgorithmTests(unittest.TestCase):
             [step["distance"] for step in trace],
             sorted(step["distance"] for step in trace),
         )
+
+    def test_knn_supports_multiple_distance_metrics(self):
+        data = [([3, 4], "first"), ([0, 2], "second")]
+        expected_distances = {
+            "euclidean": (["second", "first"], [math.sqrt(5), 5.0]),
+            "manhattan": (["second", "first"], [3, 7]),
+            "minkowski": (["second", "first"], [9 ** (1 / 3), 72 ** (1 / 3)]),
+            "cosine": (["first", "second"], [0.4, 1.0]),
+            "chebyshev": (["second", "first"], [2, 4]),
+        }
+
+        for metric, (expected_labels, expected) in expected_distances.items():
+            with self.subTest(metric=metric):
+                trace = []
+                kNearestNeighbors(data, [1, 0], 1, trace=trace, metric=metric)
+                self.assertEqual(
+                    [item["label"] for item in trace],
+                    expected_labels,
+                )
+                for actual, expected_distance in zip(
+                    [item["distance"] for item in trace],
+                    sorted(expected),
+                ):
+                    self.assertAlmostEqual(actual, expected_distance)
+
+    def test_knn_metric_changes_neighbor_and_validates_metric_options(self):
+        data = [([2, 2], "euclidean-nearest"), ([3, 0], "manhattan-nearest")]
+
+        self.assertEqual(kNearestNeighbors(data, [0, 0], 1), "euclidean-nearest")
+        self.assertEqual(
+            kNearestNeighbors(data, [0, 0], 1, metric="manhattan"),
+            "manhattan-nearest",
+        )
+        self.assertEqual(
+            kNearestNeighbors([([0, 0], "zero")], [0, 0], 1, metric="cosine similarity"),
+            "zero",
+        )
+        with self.assertRaisesRegex(ValueError, "Unknown distance metric"):
+            kNearestNeighbors(data, [0, 0], 1, metric="unsupported")
+        with self.assertRaisesRegex(ValueError, "Minkowski p"):
+            kNearestNeighbors(data, [0, 0], 1, metric="minkowski", p=0.5)
 
     def test_decision_tree_exposes_metrics_used_by_the_app(self):
         classifier = DecisionTree(max_depth=2).fit(
