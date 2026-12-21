@@ -91,6 +91,35 @@ def iterativeDeepeningSearch(graph, start, max_depth):
         result.extend(depthLimitedSearch(graph, start, depth))
     return result
 
+def lrta_star(
+    start: Any,
+    goal: Any,
+    heuristic: Callable[[Any], float],
+    max_steps: int = 200
+):
+    """Learning Real-Time A* for unknown/partially known costs."""
+    H = {s: heuristic(s) for s in graph}
+    current = start
+    path = [current]
+
+    for _ in range(max_steps):
+        if current == goal:
+            return path, H
+        actions = graph.get(current, [])
+        if not actions:
+            return path, H
+        min_cost = float("inf")
+        best_next = None
+        for nxt, cost in actions:
+            est = cost + H.get(nxt, heuristic(nxt))
+            if est < min_cost:
+                min_cost = est
+                best_next = nxt
+        H[current] = min_cost
+        current = best_next
+    return path, H
+
+
 def iterativeDeepeningAStarSearch(graph, start, heuristic, max_depth):
     import heapq
 
