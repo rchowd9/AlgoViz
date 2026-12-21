@@ -1066,7 +1066,7 @@ def _knn_distance(point, query, metric, p):
     return 1.0 - similarity
 
 
-def kNearestNeighbors(data, query_point, k, trace=None, metric="euclidean", p=3):
+def kNearestNeighbors(data, query_point, k, trace=None, metric="euclidean", p=3.0):
     """
     Implements k-Nearest Neighbors using the selected distance metric.
 
