@@ -1,3 +1,5 @@
+from typing import Any, Callable, Dict, List, Tuple
+
 def breadthFirstSearch(graph, start):
     visited = set()
     queue = [start]
