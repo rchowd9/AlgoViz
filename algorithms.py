@@ -3104,7 +3104,6 @@ csp = {
 
 print(ac3(csp))  # True if arc-consistent
 
-
 import numpy as np
 
 class MultiLayerNeuralNetwork:
