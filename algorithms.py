@@ -3056,6 +3056,55 @@ def artificialNeuralNetwork(
     model.train(X, y, epochs)
     return model
 
+from collections import defaultdict
+
+def ac3(csp):
+    """AC-3 arc consistency algorithm for a CSP."""
+    # Build domain and constraint lists
+    domains = {var: list(csp['domains'][var]) for var in csp['variables']}
+    arcs = [(x, y) for x in csp['variables'] for y in csp['variables']
+            if x != y and (x, y) in csp['constraints']]
+    worklist = arcs[:]
+
+    while worklist:
+        (x, y) = worklist.pop()
+        domains[x] = list(domains[x])  # make a copy
+
+        # Remove inconsistent values from x
+        domains[x] = [v for v in domains[x]
+                       if any(y_val in domains[y]
+                              for y_val in domains[y]
+                              if constraint(x, y, v, y_val, csp['constraints']))]
+
+        if not domains[x]:
+            return False  # inconsistent
+        if len(domains[x]) == 1:
+            # Add all arcs into x to worklist
+            for z, w in arcs:
+                if z == x and w != y:
+                    worklist.append((z, w))
+
+    return True
+
+def constraint(x, y, val_x, val_y, constraints):
+    """Check if a binary constraint is satisfied."""
+    for c in constraints:
+        if c['variables'] == (x, y) or c['variables'] == (y, x):
+            return c['constraint'](val_x, val_y)
+    return True
+
+# Example CSP
+csp = {
+    'variables': ['A', 'B'],
+    'domains': {'A': [0, 1, 2], 'B': [0, 1, 2, 3]},
+    'constraints': [
+        {'variables': ('A', 'B'), 'constraint': lambda x, y: (x + y) % 2 == 0}
+    ]
+}
+
+print(ac3(csp))  # True if arc-consistent
+
+
 import numpy as np
 
 class MultiLayerNeuralNetwork:
