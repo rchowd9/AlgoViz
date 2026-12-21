@@ -1077,12 +1077,11 @@ def _knn_distance_details(point, query, metric, p):
     if metric == "minkowski":
         distance = sum(difference ** p for difference in differences) ** (1 / p)
         formula = r"d(x,y)=\left(\sum_{i=1}^{n}|x_i-y_i|^p\right)^{1/p}"
+        terms = "+".join(
+            f"|{term}|^{_knn_latex_value(p)}" for term in difference_terms
+        )
         calculation = (
-            r"\left(\sum |"
-            + "|+".join(
-                f"{term}|^{_knn_latex_value(p)}" for term in difference_terms
-            )
-            + r"\right)^{1/" + _knn_latex_value(p) + r"}="
+            r"\left(" + terms + r"\right)^{1/" + _knn_latex_value(p) + r"}="
             + _knn_latex_value(distance)
         )
         return distance, formula, calculation
