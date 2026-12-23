@@ -7,7 +7,7 @@ from itertools import count
 
 import altair as alt
 
-from algorithms import minimumSpanningTree
+from algorithms import minimumSpanningTree, primMinimumSpanningTree
 from searching import binarySearch, fibonacciSearch, linearSearch, ternarySearch
 from sorting import bucket_sort, counting_sort, heap_sort, pigeonhole_sort, radixSort, shell_sort
 
@@ -23,7 +23,7 @@ SEARCH_ALGORITHMS = (
     "Iterative deepening A* search",
     "Bidirectional search",
 )
-GRAPH_ALGORITHMS = SEARCH_ALGORITHMS + ("Minimum spanning tree",)
+GRAPH_ALGORITHMS = SEARCH_ALGORITHMS + ("Kruskal's algorithm", "Prim's algorithm")
 ARRAY_SEARCH_ALGORITHMS = (
     "Linear search",
     "Binary search",
@@ -42,7 +42,8 @@ ALGORITHM_COMPLEXITIES = {
     "Iterative deepening search": ("O(b^d)", "O(d)"),
     "Iterative deepening A* search": ("O(b^d)", "O(d)"),
     "Bidirectional search": ("O(b^(d/2))", "O(b^(d/2))"),
-    "Minimum spanning tree": ("O(E log V)", "O(V)"),
+    "Kruskal's algorithm": ("O(E log E)", "O(V)"),
+    "Prim's algorithm": ("O(E log V)", "O(V + E)"),
     "Linear search": ("O(n)", "O(1)"),
     "Binary search": ("O(log n)", "O(1)"),
     "Ternary search": ("O(log n)", "O(1)"),
@@ -553,8 +554,7 @@ def parse_graph(graph_data):
     return graph
 
 
-def minimum_spanning_tree(graph):
-    graph = parse_graph(graph)
+def _undirected_indexed_edges(graph):
     nodes = list(graph)
     node_indices = {node: index for index, node in enumerate(nodes)}
     indexed_edges = []
@@ -566,6 +566,12 @@ def minimum_spanning_tree(graph):
             if node_indices[source] < node_indices[destination]:
                 indexed_edges.append((node_indices[source], node_indices[destination], weight))
 
+    return nodes, indexed_edges
+
+
+def minimum_spanning_tree(graph):
+    graph = parse_graph(graph)
+    nodes, indexed_edges = _undirected_indexed_edges(graph)
     result = minimumSpanningTree(len(nodes), indexed_edges)
     if len(result["edges"]) != len(nodes) - 1:
         raise ValueError("A minimum spanning tree requires a connected graph.")
@@ -579,11 +585,57 @@ def minimum_spanning_tree(graph):
     }
 
 
-def minimum_spanning_tree_source(graph, tree_edges):
+def prim_minimum_spanning_tree(graph, start, trace=None):
+    graph = parse_graph(graph)
+    nodes, indexed_edges = _undirected_indexed_edges(graph)
+    if start not in graph:
+        raise ValueError("The starting node must exist in the graph.")
+
+    indexed_trace = [] if trace is not None else None
+    result = primMinimumSpanningTree(
+        len(nodes),
+        indexed_edges,
+        start=nodes.index(start),
+        trace=indexed_trace,
+    )
+    if trace is not None:
+        trace.extend(
+            {
+                **step,
+                "added_vertex": nodes[step["added_vertex"]],
+                "visited": [nodes[index] for index in step["visited"]],
+                "selected_edges": [
+                    (nodes[source], nodes[destination], weight)
+                    for source, destination, weight in step["selected_edges"]
+                ],
+                "edge": (
+                    (
+                        nodes[step["edge"][0]],
+                        nodes[step["edge"][1]],
+                        step["edge"][2],
+                    )
+                    if step["edge"] is not None
+                    else None
+                ),
+            }
+            for step in indexed_trace
+        )
+
+    return {
+        "edges": [
+            (nodes[source], nodes[destination], weight)
+            for source, destination, weight in result["edges"]
+        ],
+        "total_weight": result["total_weight"],
+    }
+
+
+def minimum_spanning_tree_source(graph, tree_edges, visited_nodes=None):
     selected_edges = {
         frozenset((source, destination))
         for source, destination, _ in tree_edges
     }
+    visited_nodes = set(visited_nodes or ())
     lines = [
         "graph MST {",
         '  graph [rankdir=LR, bgcolor="transparent"];',
@@ -591,7 +643,10 @@ def minimum_spanning_tree_source(graph, tree_edges):
         '  edge [fontname="Helvetica", color="#a0aec0"];',
     ]
     for node in graph:
-        lines.append(f"  {json.dumps(node)} [label={json.dumps(node)}];")
+        fill = "#c6f6d5" if node in visited_nodes else "#e2e8f0"
+        lines.append(
+            f"  {json.dumps(node)} [label={json.dumps(node)}, fillcolor=\"{fill}\"];"
+        )
     for source, neighbors in graph.items():
         for destination, weight in neighbors.items():
             if source >= destination:
