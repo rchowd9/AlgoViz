@@ -3,13 +3,15 @@
 An interactive learning app for visualizing classic algorithms and search
 strategies. The Streamlit UI includes:
 
-- **Graph algorithms:** minimum spanning tree plus breadth-first, depth-first,
+- **Graph algorithms:** Kruskal's and Prim's minimum spanning tree algorithms,
+  plus breadth-first, depth-first,
   uniform-cost, greedy best-first,
   A*, depth-limited, iterative deepening, iterative deepening A*, and
   bidirectional search. Edit a weighted graph as JSON, choose start and goal
   nodes for searches, or visualize the minimum spanning tree and its total
   weight. The MST view requires a connected undirected graph with matching
-  costs listed in both directions.
+  costs listed in both directions. Prim's visualization highlights the growing
+  tree one edge at a time from a selected starting node.
 - **Array search:** linear, binary, ternary, and Fibonacci search. Ordered
   searches validate that the input is ascending.
 - **Sorting:** bubble, insertion, selection, merge, shell, heap, counting,

@@ -10,12 +10,14 @@ from visualization import (
     decision_tree_impurity_details,
     decision_tree_source,
     expectimax_tree_source,
+    get_algorithm_complexity,
     kmeans_trace,
     minimum_spanning_tree,
     minimum_spanning_tree_source,
     minimax_tree_source,
     neural_network_source,
     parse_graph,
+    prim_minimum_spanning_tree,
     search_array,
     search_graph,
     sorting_trace,
@@ -115,6 +117,36 @@ class GraphSearchTests(unittest.TestCase):
             minimum_spanning_tree({"A": {"B": 1}, "B": {}})
         with self.assertRaisesRegex(ValueError, "connected"):
             minimum_spanning_tree({"A": {}, "B": {}})
+
+    def test_prim_visualization_traces_tree_growth_from_selected_start(self):
+        graph = {
+            "A": {"B": 4, "C": 1},
+            "B": {"A": 4, "C": 2, "D": 1},
+            "C": {"A": 1, "B": 2, "D": 8},
+            "D": {"B": 1, "C": 8},
+        }
+        trace = []
+
+        result = prim_minimum_spanning_tree(graph, "B", trace=trace)
+        partial_source = minimum_spanning_tree_source(
+            graph,
+            trace[1]["selected_edges"],
+            trace[1]["visited"],
+        )
+
+        self.assertEqual(result["total_weight"], 4)
+        self.assertEqual(trace[0]["visited"], ["B"])
+        self.assertEqual(trace[1]["edge"], ("B", "D", 1))
+        self.assertEqual(trace[-1]["selected_edges"], result["edges"])
+        self.assertIn('"B" [label="B", fillcolor="#c6f6d5"]', partial_source)
+        self.assertIn('"B" -- "D" [label="1", color="#38a169"', partial_source)
+        self.assertEqual(get_algorithm_complexity("Prim's algorithm"), ("O(E log V)", "O(V + E)"))
+
+    def test_prim_visualization_rejects_unknown_start_and_directed_edges(self):
+        with self.assertRaisesRegex(ValueError, "starting node"):
+            prim_minimum_spanning_tree({"A": {}}, "missing")
+        with self.assertRaisesRegex(ValueError, "undirected"):
+            prim_minimum_spanning_tree({"A": {"B": 1}, "B": {}}, "A")
 
 
 class AlgorithmTraceTests(unittest.TestCase):
