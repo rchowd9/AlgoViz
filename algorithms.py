@@ -1,4 +1,5 @@
 import random
+import heapq
 import math
 import numbers
 from collections import Counter, defaultdict
@@ -2914,6 +2915,80 @@ def minimumSpanningTree(vertices, edges):
         "total_weight": total_weight
     }
 
+
+def primMinimumSpanningTree(vertices, edges, start=0, trace=None):
+    if isinstance(vertices, bool) or not isinstance(vertices, int) or vertices < 1:
+        raise ValueError("The graph must contain at least one vertex.")
+    if isinstance(start, bool) or not isinstance(start, int) or not 0 <= start < vertices:
+        raise ValueError("The starting vertex must be a valid graph vertex.")
+
+    adjacency = [[] for _ in range(vertices)]
+    for edge in edges:
+        if not isinstance(edge, (tuple, list)) or len(edge) != 3:
+            raise ValueError("Each edge must contain two vertices and a weight.")
+        source, destination, weight = edge
+        if (
+            isinstance(source, bool)
+            or not isinstance(source, int)
+            or isinstance(destination, bool)
+            or not isinstance(destination, int)
+            or not 0 <= source < vertices
+            or not 0 <= destination < vertices
+        ):
+            raise ValueError("Edge endpoints must be valid graph vertices.")
+        if isinstance(weight, bool) or not isinstance(weight, numbers.Real) or not math.isfinite(weight):
+            raise ValueError("Edge weights must be finite numbers.")
+        adjacency[source].append((destination, weight))
+        adjacency[destination].append((source, weight))
+
+    visited = {start}
+    selected_edges = []
+    total_weight = 0
+    if trace is not None:
+        trace.append({
+            "step": 0,
+            "edge": None,
+            "added_vertex": start,
+            "visited": [start],
+            "selected_edges": [],
+            "total_weight": total_weight,
+        })
+
+    sequence = 0
+    frontier = []
+
+    def add_frontier_edges(vertex):
+        nonlocal sequence
+        for neighbor, weight in adjacency[vertex]:
+            if neighbor not in visited:
+                heapq.heappush(frontier, (weight, sequence, vertex, neighbor))
+                sequence += 1
+
+    add_frontier_edges(start)
+    while frontier and len(visited) < vertices:
+        weight, _, source, destination = heapq.heappop(frontier)
+        if destination in visited:
+            continue
+
+        visited.add(destination)
+        selected_edges.append((source, destination, weight))
+        total_weight += weight
+        if trace is not None:
+            trace.append({
+                "step": len(selected_edges),
+                "edge": (source, destination, weight),
+                "added_vertex": destination,
+                "visited": sorted(visited),
+                "selected_edges": selected_edges.copy(),
+                "total_weight": total_weight,
+            })
+        add_frontier_edges(destination)
+
+    if len(visited) != vertices:
+        raise ValueError("A minimum spanning tree requires a connected graph.")
+
+    return {"edges": selected_edges, "total_weight": total_weight}
+
 def sigmoid(x):
     return 1 / (1 + np.exp(-x))
 
@@ -3003,8 +3078,6 @@ def FloydWarshall(matrix):
                     )
 
     return dist
-
-import heapq
 
 def huffmanCompression(text):
     if not text:
