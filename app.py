@@ -33,6 +33,7 @@ from visualization import (
     kmeans_trace,
     minimum_spanning_tree,
     minimum_spanning_tree_source,
+    prim_minimum_spanning_tree,
     minimax_tree_source,
     expectimax_tree_source,
     neural_network_source,
@@ -230,11 +231,13 @@ with search_tab:
         algorithm = st.selectbox("Graph algorithm", GRAPH_ALGORITHMS, index=default_algorithm)
         show_complexity(algorithm)
         start = goal = None
-        if algorithm != "Minimum spanning tree":
+        if algorithm in SEARCH_ALGORITHMS:
             first, second = st.columns(2)
             start = first.selectbox("Start node", nodes)
             goal = second.selectbox("Goal node", nodes, index=len(nodes) - 1)
             max_depth = st.number_input("Maximum depth (limited searches)", min_value=0, max_value=100, value=10)
+        elif algorithm == "Prim's algorithm":
+            start = st.selectbox("Starting node", nodes)
 
         heuristic = None
         if algorithm in {
@@ -254,10 +257,22 @@ with search_tab:
 
     if submitted:
         try:
-            if algorithm == "Minimum spanning tree":
+            if algorithm == "Kruskal's algorithm":
                 result = minimum_spanning_tree(weighted_graph)
                 st.session_state["mst_result"] = result
                 st.session_state["mst_graph"] = weighted_graph
+                st.session_state["mst_algorithm"] = algorithm
+                st.session_state["mst_start"] = None
+                st.session_state.pop("mst_trace", None)
+                st.session_state.pop("search_settings", None)
+            elif algorithm == "Prim's algorithm":
+                trace = []
+                result = prim_minimum_spanning_tree(weighted_graph, start, trace=trace)
+                st.session_state["mst_result"] = result
+                st.session_state["mst_graph"] = weighted_graph
+                st.session_state["mst_algorithm"] = algorithm
+                st.session_state["mst_start"] = start
+                st.session_state["mst_trace"] = trace
                 st.session_state.pop("search_settings", None)
             else:
                 heuristic = json.loads(heuristic_text) if heuristic_text else None
@@ -273,31 +288,67 @@ with search_tab:
                 st.session_state["search_settings"] = (algorithm, start, goal, weighted_graph)
                 st.session_state.pop("mst_graph", None)
                 st.session_state.pop("mst_result", None)
+                st.session_state.pop("mst_algorithm", None)
+                st.session_state.pop("mst_start", None)
+                st.session_state.pop("mst_trace", None)
         except (json.JSONDecodeError, ValueError) as error:
             st.error(f"Could not run graph algorithm: {error}")
 
     saved_settings = st.session_state.get("search_settings")
-    if algorithm == "Minimum spanning tree":
-        if st.session_state.get("mst_graph") == weighted_graph:
+    if algorithm in {"Kruskal's algorithm", "Prim's algorithm"}:
+        if (
+            st.session_state.get("mst_graph") == weighted_graph
+            and st.session_state.get("mst_algorithm") == algorithm
+            and st.session_state.get("mst_start") == start
+        ):
             result = st.session_state["mst_result"]
+            trace = st.session_state.get("mst_trace", [])
+            current_step = None
+            if algorithm == "Prim's algorithm":
+                step_index = st.slider(
+                    "Prim's algorithm step",
+                    min_value=0,
+                    max_value=len(trace) - 1,
+                    value=len(trace) - 1,
+                    format="%d",
+                )
+                current_step = trace[step_index]
+                tree_edges = current_step["selected_edges"]
+                visited_nodes = current_step["visited"]
+            else:
+                tree_edges = result["edges"]
+                visited_nodes = None
+
             first, second, third = st.columns(3)
-            first.metric("Edges in tree", len(result["edges"]))
-            second.metric("Total weight", result["total_weight"])
-            third.metric("Nodes", len(weighted_graph))
+            first.metric("Edges in tree", len(tree_edges))
+            second.metric(
+                "Total weight",
+                current_step["total_weight"] if current_step else result["total_weight"],
+            )
+            third.metric(
+                "Nodes visited",
+                len(visited_nodes) if visited_nodes is not None else len(weighted_graph),
+            )
             st.graphviz_chart(
-                minimum_spanning_tree_source(weighted_graph, result["edges"]),
+                minimum_spanning_tree_source(weighted_graph, tree_edges, visited_nodes),
                 width="stretch",
             )
+            if current_step:
+                st.caption(
+                    f"Step {current_step['step']}: start at {start} and repeatedly add "
+                    "the lowest-weight edge connecting a visited node to an unvisited node."
+                )
             st.write(
                 "**Selected edges:**",
                 ", ".join(
                     f"{source} — {destination} ({weight})"
-                    for source, destination, weight in result["edges"]
+                    for source, destination, weight in tree_edges
                 ) or "No edges needed for a single-node graph.",
             )
-            st.caption("Green edges are included in the minimum spanning tree.")
+            if algorithm == "Kruskal's algorithm":
+                st.caption("Green edges are included in the minimum spanning tree.")
         elif st.session_state.get("mst_graph") is not None:
-            st.info("The graph has changed. Run the minimum spanning tree again to refresh the visualization.")
+            st.info("The graph or algorithm settings have changed. Run the algorithm again to refresh the visualization.")
         else:
             st.info("Choose a graph algorithm and run it to see the visualization.")
     elif saved_settings and saved_settings[3] == weighted_graph:
