@@ -20,6 +20,7 @@ from algorithms import (
     gradientDescent,
     kNearestNeighbors,
     miniMaxAlgorithm,
+    primMinimumSpanningTree,
     simulatedAnnealing,
     k_medoids,
     random_walk,
@@ -202,6 +203,25 @@ class AdditionalAlgorithmTests(unittest.TestCase):
             "D": {},
         }
         self.assertEqual(dict(dijikstra(graph, "A")), {"A": 0, "C": 1, "B": 2, "D": 3})
+
+    def test_prim_minimum_spanning_tree_records_each_added_vertex(self):
+        trace = []
+        result = primMinimumSpanningTree(
+            4,
+            [(0, 1, 4), (0, 2, 1), (2, 1, 1), (1, 3, 1), (2, 3, 8)],
+            start=0,
+            trace=trace,
+        )
+
+        self.assertEqual(result["edges"], [(0, 2, 1), (2, 1, 1), (1, 3, 1)])
+        self.assertEqual(result["total_weight"], 3)
+        self.assertEqual([step["added_vertex"] for step in trace], [0, 2, 1, 3])
+        self.assertEqual(trace[-1]["selected_edges"], result["edges"])
+        self.assertEqual(trace[-1]["total_weight"], result["total_weight"])
+
+    def test_prim_minimum_spanning_tree_rejects_disconnected_graph(self):
+        with self.assertRaisesRegex(ValueError, "connected"):
+            primMinimumSpanningTree(2, [])
 
     def test_bellman_ford_returns_distances_and_records_relaxations(self):
         trace = []
